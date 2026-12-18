@@ -1,4 +1,6 @@
 mod api;
+mod archive;
+mod archive_commands;
 mod config;
 mod credentials;
 mod error;
@@ -63,6 +65,7 @@ async fn save_config(state: State<'_, AppState>, mut settings: Config) -> Result
         return Err(message("Stop the backend before changing its port."));
     }
     settings.folder = old.folder;
+    settings.archive = old.archive;
     config::save(&state.root, &settings)?;
     *state.config.lock().expect("config lock") = settings.clone();
     *state.plan.lock().expect("plan lock") = None;
@@ -516,6 +519,10 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             get_config,
+            archive_commands::archive_status,
+            archive_commands::choose_archive,
+            archive_commands::import_archive_files,
+            archive_commands::verify_archive,
             unlock_credentials,
             credential_status,
             create_credentials,
