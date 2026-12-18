@@ -396,6 +396,10 @@ main {
   padding: 23px;
   min-width: 0;
 }
+.archive-documents {
+  margin-top: 16px;
+  overflow-wrap: anywhere;
+}
 .status-card {
   padding: 20px;
 }

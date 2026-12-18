@@ -72,9 +72,41 @@ export interface StreamEvent {
   sources?: { source?: { name?: string }; metadata?: { name?: string }[] }[];
   error?: unknown;
 }
-export type Page = "dashboard" | "chat" | "knowledge" | "settings" | "setup";
+export type Page =
+  "dashboard" | "chat" | "knowledge" | "archive" | "settings" | "setup";
 
 export interface VaultStatus {
   exists: boolean;
   unlocked: boolean;
+}
+
+interface ArchiveLocation {
+  path: string;
+  id: string;
+}
+
+export type ArchiveStatus =
+  | { state: "unconfigured" }
+  | { state: "unavailable"; location: ArchiveLocation; detail: string }
+  | {
+      state: "ready";
+      location: ArchiveLocation;
+      summary: {
+        documents: number;
+        bytes: number;
+        recent: { id: string; filename: string }[];
+      };
+    };
+
+export interface ArchiveReport {
+  added: number;
+  unchanged: number;
+  failed: number;
+  issues: string[];
+}
+
+export interface ArchiveVerification {
+  checked: number;
+  failed: number;
+  issues: string[];
 }

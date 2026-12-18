@@ -2,6 +2,9 @@ import { invoke, Channel, isTauri } from "@tauri-apps/api/core";
 import type {
   VaultStatus,
   Config,
+  ArchiveStatus,
+  ArchiveReport,
+  ArchiveVerification,
   Health,
   Model,
   Knowledge,
@@ -43,6 +46,11 @@ export const bridge = {
       confirmed,
     }),
   config: () => call<Config>("get_config"),
+  archiveStatus: () => call<ArchiveStatus>("archive_status"),
+  chooseArchive: (create: boolean) =>
+    call<ArchiveStatus | null>("choose_archive", { create }),
+  importArchiveFiles: () => call<ArchiveReport | null>("import_archive_files"),
+  verifyArchive: () => call<ArchiveVerification>("verify_archive"),
   save: (settings: Config) => call<Config>("save_config", { settings }),
   health: () => call<Health>("health"),
   backend: (action: string) => call<string>("backend_action", { action }),

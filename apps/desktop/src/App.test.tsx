@@ -36,6 +36,10 @@ vi.mock("./bridge", async () => {
       history: vi.fn(async () => []),
       saveHistory: vi.fn(async () => {}),
       chat: vi.fn(),
+      archiveStatus: vi.fn(async () => ({ state: "unconfigured" })),
+      chooseArchive: vi.fn(),
+      importArchiveFiles: vi.fn(),
+      verifyArchive: vi.fn(),
       preview: vi.fn(),
       sync: vi.fn(),
       open: vi.fn(),
@@ -313,4 +317,59 @@ it("recovers only the selected local account after explicit confirmation", async
       true,
     ),
   );
+});
+
+it("reopens an archive, imports originals and reports failed verification", async () => {
+  vi.mocked(bridge.config).mockResolvedValue({
+    ...config,
+    setup_complete: true,
+  });
+  vi.mocked(bridge.health).mockResolvedValue(health);
+  const location = { path: "/Volumes/Fixtures/HERMES", id: "archive-id" };
+  vi.mocked(bridge.chooseArchive).mockResolvedValue({
+    state: "ready",
+    location,
+    summary: { documents: 0, bytes: 0, recent: [] },
+  });
+  vi.mocked(bridge.archiveStatus).mockResolvedValueOnce({
+    state: "unavailable",
+    location,
+    detail: "Connect and unlock the drive.",
+  });
+  vi.mocked(bridge.archiveStatus).mockResolvedValueOnce({
+    state: "ready",
+    location,
+    summary: {
+      documents: 1,
+      bytes: 26,
+      recent: [{ id: "document-id", filename: "Sample note.md" }],
+    },
+  });
+  vi.mocked(bridge.importArchiveFiles).mockResolvedValue({
+    added: 1,
+    unchanged: 0,
+    failed: 0,
+    issues: [],
+  });
+  vi.mocked(bridge.verifyArchive).mockResolvedValue({
+    checked: 1,
+    failed: 1,
+    issues: ["Sample note.md — The stored original does not match."],
+  });
+  render(<App />);
+  fireEvent.click(await screen.findByRole("button", { name: "Archive" }));
+  expect(
+    await screen.findByText("Connect and unlock the drive."),
+  ).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Import documents" })).toBeNull();
+  fireEvent.click(
+    screen.getByRole("button", { name: "Open existing archive" }),
+  );
+  expect(bridge.chooseArchive).toHaveBeenCalledWith(false);
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Import documents" }),
+  );
+  expect(await screen.findByText("Sample note.md")).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Verify archive" }));
+  expect(await screen.findByText("1 checked · 1 failed")).toBeVisible();
 });

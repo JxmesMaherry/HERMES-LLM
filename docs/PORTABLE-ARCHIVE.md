@@ -1,0 +1,59 @@
+# Portable archive preview
+
+The Archive page keeps copies of original documents in a HERMES folder
+you can move between Macs. It works without an Ollama model or Open WebUI
+sign-in. The archive relies on your drive's encryption for protection at rest.
+
+## Create and verify an archive
+
+1. Connect and unlock your encrypted external drive. See
+   [Apple's guide to encrypted disk formats](https://support.apple.com/guide/disk-utility/file-system-formats-dsku19ed921c/mac).
+   For a trial, a dedicated folder with sample files is enough.
+2. Open **Archive → Create archive** in the HERMES development build. Select
+   the mounted drive or a folder on that drive. HERMES creates a subfolder
+   called `HERMES` and checks for an existing item before writing.
+3. Select **Import documents**. Choose up to 100 PDFs, text files or Markdown
+   files per batch, up to 50 MiB each. HERMES copies each file, leaving the
+   source in place. The same filename and contents count as an existing
+   original. Changed contents keep a second copy.
+4. Choose **Verify archive** to check that each catalogued original exists and
+   matches its saved SHA-256 fingerprint. Import and verification reports show
+   totals and the first 20 file errors.
+
+## Move the archive or restore a copy
+
+1. Wait for archive operations to finish, quit HERMES and make a separate
+   encrypted backup of the entire `HERMES` folder, including hidden files.
+   Eject the drive through Finder.
+2. On the replacement Mac, install a HERMES build that supports the archive.
+   Connect and unlock the drive, then choose **Archive → Open existing archive**
+   and select its `HERMES` folder. The same procedure opens a restored copy.
+3. Choose **Verify archive**. Compare the original count with the previous Mac
+   or backup and confirm the results before relying on the copy.
+
+If the drive is disconnected or the path now contains a different archive,
+HERMES reports it as unavailable. Once connected, use **Check drive** or
+open the archive at its new path. Archive operations are designed for
+directly attached storage and a single active reader or writer. Avoid
+syncing the live folder with cloud drives or opening it over a network share.
+
+## What's on disk
+
+- `archive.json` records the format version, archive ID and creation time.
+- `catalogue.json` records the original names, fingerprints, byte lengths and
+  import dates. It is plain JSON and travels with the files. HERMES uses it as
+  the reference for verification. Keep separate backup copies to detect a
+  rollback or loss of the catalogue itself.
+- `Originals/<document-version-id>/<filename>` holds the original bytes.
+- `.archive.lock` is used to coordinate access. Keep it with the archive.
+
+An interrupted import may leave a staged or unlisted copy on the drive.
+HERMES verifies a previously written original before reusing it on retry.
+If the drive fills up or the catalogue update fails, free space and retry the
+same selection. Preserve the archive before investigating any reported
+integrity error.
+
+This preview covers original documents. The existing Library search index,
+desktop chat history, Open WebUI data, and sign-in credentials are separate.
+Conversation imports, managed backups and cloud connectors are later phases.
+For current app data, follow [the existing backup guide](SECURITY.md#backup-and-restore).

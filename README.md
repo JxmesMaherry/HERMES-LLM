@@ -39,6 +39,12 @@ Choose a dedicated local folder. HERMES uses SHA-256 checksums to upload only ne
 
 Manual sync is supported now. Scanned PDFs may need OCR outside HERMES. The default file limit is 20 MB, adjustable up to 50 MB. Having eight textbooks indexed does not place all eight books into the model’s context; retrieval selects relevant passages for each question.
 
+## Portable archive development preview
+
+The **Archive** page in the development build can copy selected originals to an
+external drive, reopen them on another Mac and verify their fingerprints. See
+[setup and migration](docs/PORTABLE-ARCHIVE.md).
+
 ## Stress-test your setup
 
 For developers with Node.js 22.12+, run these from the repository after the backend is ready and indexing has completed:

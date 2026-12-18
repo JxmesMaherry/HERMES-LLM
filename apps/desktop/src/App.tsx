@@ -3,6 +3,7 @@ import {
   BookOpen,
   ChevronRight,
   CircleHelp,
+  FolderArchive,
   LayoutDashboard,
   MessageSquare,
   Settings2,
@@ -14,6 +15,7 @@ import { Busy, Button } from "./components";
 import Dashboard from "./Dashboard";
 import Chat from "./Chat";
 import Knowledge from "./Knowledge";
+import Archive from "./Archive";
 import Settings from "./Settings";
 import Setup from "./Setup";
 import { version } from "../package.json";
@@ -145,6 +147,11 @@ export default function App() {
       id: "knowledge" as const,
       label: "Library",
       icon: <BookOpen size={18} />,
+    },
+    {
+      id: "archive" as const,
+      label: "Archive",
+      icon: <FolderArchive size={18} />,
     },
     {
       id: "settings" as const,
@@ -294,6 +301,7 @@ export default function App() {
               {page === "knowledge" && (
                 <Knowledge {...props} sync={sync} reloadSync={reloadSync} />
               )}
+              {page === "archive" && <Archive busy={busy} run={run} />}
               {page === "settings" && <Settings {...props} />}
             </>
           )}
