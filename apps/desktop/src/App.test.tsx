@@ -7,6 +7,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import App from "./App";
+import ArchiveConversations from "./ArchiveConversations";
 import PasswordDialog from "./PasswordDialog";
 import AccountRecovery from "./AccountRecovery";
 import Dashboard from "./Dashboard";
@@ -40,6 +41,9 @@ vi.mock("./bridge", async () => {
       chooseArchive: vi.fn(),
       importArchiveFiles: vi.fn(),
       verifyArchive: vi.fn(),
+      archiveConversations: vi.fn(async () => ({ total: 0, entries: [] })),
+      importArchiveConversations: vi.fn(),
+      archiveConversation: vi.fn(),
       preview: vi.fn(),
       sync: vi.fn(),
       open: vi.fn(),
@@ -372,4 +376,48 @@ it("reopens an archive, imports originals and reports failed verification", asyn
   expect(await screen.findByText("Sample note.md")).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "Verify archive" }));
   expect(await screen.findByText("1 checked · 1 failed")).toBeVisible();
+});
+
+it("imports a Claude export and opens the archived transcript", async () => {
+  vi.mocked(bridge.archiveConversations).mockResolvedValueOnce({
+    total: 0,
+    entries: [],
+  });
+  vi.mocked(bridge.archiveConversations).mockResolvedValueOnce({
+    total: 1,
+    entries: [
+      {
+        id: "fixture-revision",
+        title: "Fictional research notes",
+        provider: "claude",
+        messages: 1,
+        imported_at: 1_700_000_000,
+      },
+    ],
+  });
+  vi.mocked(bridge.importArchiveConversations).mockResolvedValue({
+    added: 1,
+    unchanged: 0,
+    failed: 0,
+    issues: [],
+  });
+  vi.mocked(bridge.archiveConversation).mockResolvedValue({
+    provider: "claude",
+    source_id: "fixture-chat",
+    title: "Fictional research notes",
+    created_at: null,
+    transcript_note: null,
+    messages: [
+      { role: "assistant", text: "An archived answer.", created_at: null },
+    ],
+  });
+  render(<ArchiveConversations {...controls()} onImported={() => {}} />);
+  await screen.findByText("Your imported conversations will appear here.");
+  fireEvent.click(screen.getByRole("button", { name: "Import Claude export" }));
+  expect(bridge.importArchiveConversations).toHaveBeenCalledWith("claude");
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Fictional research notes" }),
+  );
+  expect(await screen.findByText("An archived answer.")).toBeVisible();
+  expect(bridge.archiveConversation).toHaveBeenCalledWith("fixture-revision");
 });

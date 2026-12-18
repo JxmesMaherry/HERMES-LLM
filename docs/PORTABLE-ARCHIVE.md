@@ -1,7 +1,7 @@
 # Portable archive preview
 
-The Archive page keeps copies of original documents in a HERMES folder
-you can move between Macs. It works without an Ollama model or Open WebUI
+The Archive page keeps copies of original documents and imported conversations
+in a HERMES folder you can move between Macs. It works without an Ollama model or Open WebUI
 sign-in. The archive relies on your drive's encryption for protection at rest.
 
 ## Create and verify an archive
@@ -16,9 +16,40 @@ sign-in. The archive relies on your drive's encryption for protection at rest.
    files per batch, up to 50 MiB each. HERMES copies each file, leaving the
    source in place. The same filename and contents count as an existing
    original. Changed contents keep a second copy.
-4. Choose **Verify archive** to check that each catalogued original exists and
-   matches its saved SHA-256 fingerprint. Import and verification reports show
+4. Choose **Verify archive** to check documents and conversation snapshots
+   against their saved SHA-256 fingerprints. Import and verification reports show
    totals and the first 20 file errors.
+
+## Import ChatGPT and Claude conversations
+
+1. Request a data export in each provider's account settings. Download and
+   keep your exports in a private location. See the official
+   [ChatGPT export guide](https://help.openai.com/en/articles/7260999-exporting-your-chatgpt-history-and-data)
+   and [Claude export guide](https://support.claude.com/en/articles/9450526-export-your-claude-data).
+2. Open your SSD archive in HERMES. Under **Imported conversations**, select
+   **Import ChatGPT export** or **Import Claude export**. Pick the data export
+   ZIP or select the conversation JSON files. HERMES reads
+   `conversations.json` and numbered files such as `conversations-000.json`
+   inside ZIPs. If a bundle contains a second ZIP, open that ZIP or select
+   its extracted JSON files directly.
+3. Check the import report for added snapshots, duplicates and errors. Select
+   a saved title to read the transcript. An unchanged conversation record
+   counts as a duplicate, including when it comes from a renamed export.
+   Changed records keep a new snapshot alongside the previous one.
+
+ChatGPT transcripts follow the branch selected when the export was created.
+If the export has no branch selected and only one branch exists, HERMES
+shows that branch. Claude transcripts show messages in export order.
+HERMES retains each conversation's original JSON record, including branches
+or content that the transcript cannot display. ZIPs are read locally.
+Attachments, separate account files, HTML-only exports and provider memory
+settings are outside this importer. Retain the original provider exports if
+you want those files.
+
+Each batch accepts up to 32 export files. Each conversation JSON file can
+contain up to 128 MiB, and a ZIP can contain up to 512 MiB of conversation
+JSON in total. Individual conversation records can contain up to 32 MiB of
+source JSON. For a large split export, import its JSON files in smaller batches.
 
 ## Move the archive or restore a copy
 
@@ -28,8 +59,8 @@ sign-in. The archive relies on your drive's encryption for protection at rest.
 2. On the replacement Mac, install a HERMES build that supports the archive.
    Connect and unlock the drive, then choose **Archive → Open existing archive**
    and select its `HERMES` folder. The same procedure opens a restored copy.
-3. Choose **Verify archive**. Compare the original count with the previous Mac
-   or backup and confirm the results before relying on the copy.
+3. Choose **Verify archive**. Compare the document and snapshot counts
+   with the previous Mac or backup and confirm the results before relying on the copy.
 
 If the drive is disconnected or the path now contains a different archive,
 HERMES reports it as unavailable. Once connected, use **Check drive** or
@@ -45,6 +76,9 @@ syncing the live folder with cloud drives or opening it over a network share.
   the reference for verification. Keep separate backup copies to detect a
   rollback or loss of the catalogue itself.
 - `Originals/<document-version-id>/<filename>` holds the original bytes.
+- `Conversations/catalogue.json` lists imported snapshots.
+  `Conversations/<sha256>.json` contains each readable transcript and its
+  source record. These are ordinary JSON files you can read independently.
 - `.archive.lock` is used to coordinate access. Keep it with the archive.
 
 An interrupted import may leave a staged or unlisted copy on the drive.
@@ -53,7 +87,8 @@ If the drive fills up or the catalogue update fails, free space and retry the
 same selection. Preserve the archive before investigating any reported
 integrity error.
 
-This preview covers original documents. The existing Library search index,
-desktop chat history, Open WebUI data, and sign-in credentials are separate.
-Conversation imports, managed backups and cloud connectors are later phases.
+The existing Library search index, desktop chat history, Open WebUI data
+and sign-in credentials are separate. Imported conversations are available
+in the Archive viewer. Search indexing, managed backups and cloud
+connectors are later phases.
 For current app data, follow [the existing backup guide](SECURITY.md#backup-and-restore).

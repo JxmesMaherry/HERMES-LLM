@@ -400,6 +400,32 @@ main {
   margin-top: 16px;
   overflow-wrap: anywhere;
 }
+.archive-conversation-list {
+  list-style: none;
+  padding: 0;
+}
+.archive-conversation-list > li {
+  display: grid;
+  gap: 4px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+.archive-conversation-list button {
+  justify-self: start;
+  text-align: left;
+}
+.archive-conversation-list span,
+.archive-transcript h4 {
+  font-size: 0.85rem;
+}
+.archive-transcript {
+  margin-top: 18px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.archive-transcript section > p {
+  white-space: pre-wrap;
+}
 .status-card {
   padding: 20px;
 }

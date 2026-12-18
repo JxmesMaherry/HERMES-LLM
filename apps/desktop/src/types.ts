@@ -110,3 +110,36 @@ export interface ArchiveVerification {
   failed: number;
   issues: string[];
 }
+
+export type ConversationProvider = "chatgpt" | "claude";
+
+export interface ConversationImportReport {
+  added: number;
+  unchanged: number;
+  failed: number;
+  issues: string[];
+}
+
+export interface ArchiveConversationPage {
+  total: number;
+  entries: {
+    id: string;
+    title: string;
+    provider: ConversationProvider;
+    messages: number;
+    imported_at: number;
+  }[];
+}
+
+export interface ArchiveConversation {
+  provider: ConversationProvider;
+  source_id: string;
+  title: string;
+  created_at: number | string | null;
+  messages: {
+    role: "user" | "assistant";
+    text: string;
+    created_at: number | string | null;
+  }[];
+  transcript_note: string | null;
+}

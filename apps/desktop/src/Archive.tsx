@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { FolderArchive } from "lucide-react";
+import ArchiveConversations from "./ArchiveConversations";
 import { bridge, errorText } from "./bridge";
 import { Button, Heading } from "./components";
 import type { Controls } from "./Setup";
@@ -49,7 +50,7 @@ export default function Archive({ busy, run }: Pick<Controls, "busy" | "run">) {
 
   return (
     <>
-      <Heading eyebrow="DOCUMENT STORAGE" title="Portable archive" />
+      <Heading eyebrow="LOCAL STORAGE" title="Portable archive" />
       <section className="panel">
         <div className="section-heading">
           <FolderArchive size={20} aria-hidden="true" />
@@ -106,8 +107,8 @@ export default function Archive({ busy, run }: Pick<Controls, "busy" | "run">) {
           <p>
             Copy PDFs, text files and Markdown into the archive. Select up to
             100 files at a time, each up to 50 MiB. Reimporting an edited file
-            keeps its previous copy. Chat history and the Library search index
-            are stored separately.
+            keeps its previous copy. Import provider conversations in the
+            section below.
           </p>
           <div className="button-row">
             <Button
@@ -165,6 +166,14 @@ export default function Archive({ busy, run }: Pick<Controls, "busy" | "run">) {
             </>
           )}
         </section>
+      )}
+      {status?.state === "ready" && (
+        <ArchiveConversations
+          key={`${status.location.id}:${status.location.path}`}
+          busy={busy}
+          run={run}
+          onImported={() => setVerification(null)}
+        />
       )}
     </>
   );

@@ -41,9 +41,9 @@ Manual sync is supported now. Scanned PDFs may need OCR outside HERMES. The defa
 
 ## Portable archive development preview
 
-The **Archive** page in the development build can copy selected originals to an
-external drive, reopen them on another Mac and verify their fingerprints. See
-[setup and migration](docs/PORTABLE-ARCHIVE.md).
+The **Archive** page in the development build keeps original documents and
+ChatGPT and Claude export snapshots on a drive you can move to another Mac.
+See [setup, conversation imports and migration](docs/PORTABLE-ARCHIVE.md).
 
 ## Stress-test your setup
 

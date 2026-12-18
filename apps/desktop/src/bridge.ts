@@ -5,6 +5,10 @@ import type {
   ArchiveStatus,
   ArchiveReport,
   ArchiveVerification,
+  ArchiveConversationPage,
+  ArchiveConversation,
+  ConversationImportReport,
+  ConversationProvider,
   Health,
   Model,
   Knowledge,
@@ -51,6 +55,14 @@ export const bridge = {
     call<ArchiveStatus | null>("choose_archive", { create }),
   importArchiveFiles: () => call<ArchiveReport | null>("import_archive_files"),
   verifyArchive: () => call<ArchiveVerification>("verify_archive"),
+  importArchiveConversations: (provider: ConversationProvider) =>
+    call<ConversationImportReport | null>("import_archive_conversations", {
+      provider,
+    }),
+  archiveConversations: (page: number) =>
+    call<ArchiveConversationPage>("list_archive_conversations", { page }),
+  archiveConversation: (id: string) =>
+    call<ArchiveConversation>("read_archive_conversation", { id }),
   save: (settings: Config) => call<Config>("save_config", { settings }),
   health: () => call<Health>("health"),
   backend: (action: string) => call<string>("backend_action", { action }),
