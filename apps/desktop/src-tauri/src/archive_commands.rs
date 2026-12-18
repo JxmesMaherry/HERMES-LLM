@@ -1,6 +1,5 @@
 use crate::{
-    archive::{self, ImportReport, Status, Verification},
-    config,
+    archive::{ImportReport, Location, Status, Verification},
     error::{message, Result},
     AppState,
 };
@@ -18,8 +17,9 @@ async fn on_disk<T: Send + 'static>(
 
 #[tauri::command]
 pub async fn archive_status(state: State<'_, AppState>) -> Result<Status> {
-    let location = state.settings().archive;
-    on_disk(move || Ok(location.map_or(Status::Unconfigured, archive::Location::status))).await
+    let app_data = state.root.clone();
+    on_disk(move || Ok(Location::load(&app_data)?.map_or(Status::Unconfigured, Location::status)))
+        .await
 }
 
 #[tauri::command]
@@ -57,16 +57,12 @@ pub async fn choose_archive(
         .home_dir()
         .map_err(|_| message("Cannot locate your home directory."))?;
     let app_data = state.root.clone();
-    let mut settings = state.settings();
-    let (updated, status) = on_disk(move || {
-        let location = archive::Location::select(&selected, &home, &app_data, create)?;
-        settings.archive = Some(location.clone());
-        config::save(&app_data, &settings)?;
-        Ok((settings, location.status()))
+    on_disk(move || {
+        let location = Location::select(&selected, &home, &app_data, create)?;
+        location.save(&app_data)?;
+        Ok(Some(location.status()))
     })
-    .await?;
-    *state.config.lock().expect("config lock") = updated;
-    Ok(Some(status))
+    .await
 }
 
 #[tauri::command]
@@ -78,10 +74,7 @@ pub async fn import_archive_files(
         .operation
         .try_lock()
         .map_err(|_| message("Wait for the current operation before importing documents."))?;
-    let location = state
-        .settings()
-        .archive
-        .ok_or_else(|| message("Create or open an archive first."))?;
+    let app_data = state.root.clone();
     let (sender, receiver) = tokio::sync::oneshot::channel();
     app.dialog()
         .file()
@@ -103,7 +96,12 @@ pub async fn import_archive_files(
                 .map_err(|_| message("Select local files for the archive."))
         })
         .collect::<Result<Vec<PathBuf>>>()?;
-    on_disk(move || location.import(&files).map(Some)).await
+    on_disk(move || {
+        let location = Location::load(&app_data)?
+            .ok_or_else(|| message("Create or open an archive first."))?;
+        location.import(&files).map(Some)
+    })
+    .await
 }
 
 #[tauri::command]
@@ -112,9 +110,11 @@ pub async fn verify_archive(state: State<'_, AppState>) -> Result<Verification> 
         .operation
         .try_lock()
         .map_err(|_| message("Wait for the current operation before verifying the archive."))?;
-    let location = state
-        .settings()
-        .archive
-        .ok_or_else(|| message("Create or open an archive first."))?;
-    on_disk(move || location.verify()).await
+    let app_data = state.root.clone();
+    on_disk(move || {
+        let location = Location::load(&app_data)?
+            .ok_or_else(|| message("Create or open an archive first."))?;
+        location.verify()
+    })
+    .await
 }

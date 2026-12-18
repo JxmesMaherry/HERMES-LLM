@@ -1,7 +1,4 @@
-use crate::{
-    archive::Location,
-    error::{message, Result},
-};
+use crate::error::{message, Result};
 use serde::{Deserialize, Serialize};
 use std::{
     fs,
@@ -14,7 +11,6 @@ pub struct Config {
     pub port: u16,
     pub model: String,
     pub folder: Option<PathBuf>,
-    pub archive: Option<Location>,
     pub knowledge_id: Option<String>,
     pub theme: String,
     pub setup_complete: bool,
@@ -27,7 +23,6 @@ impl Default for Config {
             port: 3000,
             model: "qwen3:4b-instruct".into(),
             folder: None,
-            archive: None,
             knowledge_id: None,
             theme: "dark".into(),
             setup_complete: false,

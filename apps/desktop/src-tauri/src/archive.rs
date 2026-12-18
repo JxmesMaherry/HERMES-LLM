@@ -21,6 +21,7 @@ const MARKER: &str = "archive.json";
 const CATALOGUE: &str = "catalogue.json";
 const ORIGINALS: &str = "Originals";
 const LOCK: &str = ".archive.lock";
+const LOCATION: &str = "archive-location.json";
 const MAX_CATALOGUE_BYTES: usize = 16 * 1024 * 1024;
 pub const MAX_FILES: usize = 100;
 const MAX_FILE_BYTES: u64 = 50 * 1024 * 1024;
@@ -194,6 +195,19 @@ fn ambient_directory(path: &Path) -> Result<Dir> {
 }
 
 impl Location {
+    pub fn load(app_data: &Path) -> Result<Option<Self>> {
+        let dir = ambient_directory(app_data)?;
+        match read_json(&dir, LOCATION, 8192) {
+            Ok(location) => Ok(Some(location)),
+            Err(crate::error::Error::Io(error)) if error.kind() == ErrorKind::NotFound => Ok(None),
+            Err(error) => Err(error),
+        }
+    }
+
+    pub fn save(&self, app_data: &Path) -> Result<()> {
+        write_json(&ambient_directory(app_data)?, LOCATION, self, 8192)
+    }
+
     pub fn select(folder: &Path, home: &Path, app_data: &Path, create: bool) -> Result<Self> {
         let folder = folder.canonicalize()?;
         let home = home.canonicalize()?;
@@ -490,7 +504,10 @@ mod tests {
             fs::create_dir(path).unwrap();
         }
         let home = tempfile::tempdir().unwrap();
+        assert!(Location::load(&app_data).unwrap().is_none());
         let first = Location::select(&parent, home.path(), &app_data, true).unwrap();
+        first.save(&app_data).unwrap();
+        assert_eq!(Location::load(&app_data).unwrap().unwrap().id, first.id);
         let file = source.path().join("Case note.md");
         fs::write(&file, "First account of the invented case.").unwrap();
         assert_eq!(first.import(std::slice::from_ref(&file)).unwrap().added, 1);
@@ -506,7 +523,13 @@ mod tests {
         assert!(matches!(first.clone().status(), Status::Unavailable { .. }));
         assert!(!first.path.exists());
 
+        assert!(Location::load(&next_app).unwrap().is_none());
         let reopened = Location::select(&new_path, home.path(), &next_app, false).unwrap();
+        reopened.save(&next_app).unwrap();
+        assert_eq!(
+            Location::load(&next_app).unwrap().unwrap().path,
+            reopened.path
+        );
         assert_eq!(first.id, reopened.id);
         let archive = Archive::open(&reopened).unwrap();
         let entries = &archive.catalogue.entries;

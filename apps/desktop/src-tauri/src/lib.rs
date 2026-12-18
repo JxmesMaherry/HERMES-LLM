@@ -65,7 +65,6 @@ async fn save_config(state: State<'_, AppState>, mut settings: Config) -> Result
         return Err(message("Stop the backend before changing its port."));
     }
     settings.folder = old.folder;
-    settings.archive = old.archive;
     config::save(&state.root, &settings)?;
     *state.config.lock().expect("config lock") = settings.clone();
     *state.plan.lock().expect("plan lock") = None;
