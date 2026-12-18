@@ -1,0 +1,15 @@
+[
+  {
+    "uuid": "fixture-claude-a",
+    "name": "Reading notes",
+    "created_at": "2026-12-02T10:00:00Z",
+    "chat_messages": [
+      {"sender": "human", "created_at": "2026-12-02T10:01:00Z", "text": "Summarise the invented source."},
+      {"sender": "assistant", "text": "", "content": [
+        {"type": "thinking", "thinking": "Raw source metadata only"},
+        {"type": "text", "text": "The source is titled Étude."},
+        {"type": "text", "text": "The appendix gives further details."}
+      ]}
+    ]
+  }
+]

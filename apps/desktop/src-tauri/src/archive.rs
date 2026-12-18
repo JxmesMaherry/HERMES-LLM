@@ -1,3 +1,7 @@
+mod conversations;
+
+pub use conversations::{ConversationPage, ConversationReport};
+
 use crate::{
     error::{message, Result},
     sync,
@@ -165,10 +169,14 @@ fn write_json(dir: &Dir, name: &str, value: &impl Serialize, limit: usize) -> Re
     if bytes.len() > limit {
         return Err(message("The archive catalogue has reached its size limit."));
     }
+    write_bytes(dir, name, &bytes)
+}
+
+fn write_bytes(dir: &Dir, name: &str, bytes: &[u8]) -> Result<()> {
     let temporary = format!(".{}.tmp", Uuid::new_v4());
     let mut file = new_file(dir, &temporary)?;
     let result = (|| -> Result<()> {
-        file.write_all(&bytes)?;
+        file.write_all(bytes)?;
         file.sync_all()?;
         drop(file);
         dir.rename(&temporary, dir, name)?;
@@ -333,6 +341,7 @@ impl Location {
                 record_issue(&mut result.issues, &entry.filename, error);
             }
         }
+        conversations::verify(&archive, &mut result)?;
         Ok(result)
     }
 }

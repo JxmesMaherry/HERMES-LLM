@@ -118,3 +118,76 @@ pub async fn verify_archive(state: State<'_, AppState>) -> Result<Verification> 
     })
     .await
 }
+
+#[tauri::command]
+pub async fn import_archive_conversations(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    provider: crate::conversation_import::Provider,
+) -> Result<Option<crate::archive::ConversationReport>> {
+    use crate::conversation_import::Provider;
+    let _guard = state
+        .operation
+        .try_lock()
+        .map_err(|_| message("Wait for the current archive operation before importing."))?;
+    let app_data = state.root.clone();
+    let title = match provider {
+        Provider::Chatgpt => "Select a ChatGPT export ZIP or conversation JSON files",
+        Provider::Claude => "Select a Claude export ZIP or conversation JSON files",
+    };
+    let (sender, receiver) = tokio::sync::oneshot::channel();
+    app.dialog()
+        .file()
+        .set_title(title)
+        .add_filter("Conversation exports", &["zip", "json"])
+        .pick_files(move |selected| {
+            let _ = sender.send(selected);
+        });
+    let Some(selected) = receiver
+        .await
+        .map_err(|_| message("The export picker closed unexpectedly."))?
+    else {
+        return Ok(None);
+    };
+    let paths = selected
+        .into_iter()
+        .map(|file| {
+            file.into_path()
+                .map_err(|_| message("Select export files on this Mac."))
+        })
+        .collect::<Result<Vec<PathBuf>>>()?;
+    on_disk(move || {
+        let location = Location::load(&app_data)?
+            .ok_or_else(|| message("Create or open an archive first."))?;
+        location.import_conversations(provider, &paths).map(Some)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn list_archive_conversations(
+    state: State<'_, AppState>,
+    page: usize,
+) -> Result<crate::archive::ConversationPage> {
+    let app_data = state.root.clone();
+    on_disk(move || {
+        let location = Location::load(&app_data)?
+            .ok_or_else(|| message("Create or open an archive first."))?;
+        location.conversations(page)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn read_archive_conversation(
+    state: State<'_, AppState>,
+    id: String,
+) -> Result<crate::conversation_import::Conversation> {
+    let app_data = state.root.clone();
+    on_disk(move || {
+        let location = Location::load(&app_data)?
+            .ok_or_else(|| message("Create or open an archive first."))?;
+        location.conversation(&id)
+    })
+    .await
+}

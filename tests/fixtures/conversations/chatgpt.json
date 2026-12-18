@@ -1,0 +1,24 @@
+[
+  {
+    "id": "fixture-chatgpt-a",
+    "conversation_id": "fixture-chatgpt-a",
+    "title": "Judgment outline",
+    "create_time": 1700012345.5,
+    "current_node": "selected",
+    "mapping": {
+      "root": {"parent": null, "message": null},
+      "prompt": {
+        "parent": "root",
+        "message": {"author": {"role": "user"}, "content": {"parts": ["Compare the two fictional judgments."]}}
+      },
+      "selected": {
+        "parent": "prompt",
+        "message": {"author": {"role": "assistant"}, "content": {"parts": ["The selected branch considers both judgments."]}}
+      },
+      "abandoned": {
+        "parent": "prompt",
+        "message": {"author": {"role": "assistant"}, "content": {"parts": ["The other branch considers only one."]}}
+      }
+    }
+  }
+]

@@ -2,6 +2,7 @@ mod api;
 mod archive;
 mod archive_commands;
 mod config;
+mod conversation_import;
 mod credentials;
 mod error;
 mod services;
@@ -522,6 +523,9 @@ pub fn run() {
             archive_commands::choose_archive,
             archive_commands::import_archive_files,
             archive_commands::verify_archive,
+            archive_commands::import_archive_conversations,
+            archive_commands::list_archive_conversations,
+            archive_commands::read_archive_conversation,
             unlock_credentials,
             credential_status,
             create_credentials,
