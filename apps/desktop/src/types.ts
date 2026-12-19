@@ -67,7 +67,31 @@ export interface Conversation {
   model: string;
   updated: number;
 }
+export interface ArchiveSourceRef {
+  archive_id: string;
+  kind: "document" | "conversation" | "memory";
+  id: string;
+  part: number;
+  chunk: number;
+}
+
+export interface ArchiveCitation {
+  source: ArchiveSourceRef;
+  title: string;
+  location: string;
+  excerpt: string;
+}
+
+export interface ArchiveSourceView {
+  title: string;
+  location: string;
+  text: string;
+  can_open_original: boolean;
+}
+
 export interface StreamEvent {
+  archive_sources?: ArchiveCitation[];
+  archive_incomplete?: number;
   choices?: { delta?: { content?: string } }[];
   sources?: { source?: { name?: string }; metadata?: { name?: string }[] }[];
   error?: unknown;

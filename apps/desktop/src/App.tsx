@@ -290,6 +290,7 @@ export default function App() {
                 <Chat
                   config={props.config}
                   models={models}
+                  ollamaOnline={health?.ollama.state === "running"}
                   connected={
                     !!health?.authenticated &&
                     health.backend.state === "running" &&

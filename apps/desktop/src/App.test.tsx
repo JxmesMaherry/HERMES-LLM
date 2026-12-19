@@ -38,6 +38,9 @@ vi.mock("./bridge", async () => {
       history: vi.fn(async () => []),
       saveHistory: vi.fn(async () => {}),
       chat: vi.fn(),
+      askArchive: vi.fn(),
+      archiveSource: vi.fn(),
+      openArchiveOriginal: vi.fn(),
       archiveStatus: vi.fn(async () => ({ state: "unconfigured" })),
       chooseArchive: vi.fn(),
       importArchiveFiles: vi.fn(),
@@ -477,4 +480,63 @@ it("saves an explicit memory linked to its imported snapshot", async () => {
   expect(
     await screen.findByRole("button", { name: "View source conversation" }),
   ).toBeVisible();
+});
+
+it("answers from the SSD archive without writing local chat history and opens citations", async () => {
+  const source = {
+    archive_id: "archive",
+    id: "pdf-id",
+    kind: "document" as const,
+    part: 2,
+    chunk: 0,
+  };
+  vi.mocked(bridge.saveHistory).mockClear();
+  vi.mocked(bridge.askArchive).mockImplementation(
+    async (_id, _model, _question, update) => {
+      update({
+        archive_sources: [
+          {
+            source,
+            title: "Ruling.pdf",
+            location: "Page 2",
+            excerpt: "The hearing starts Friday.",
+          },
+        ],
+      });
+      update({
+        choices: [{ delta: { content: "The hearing starts Friday [1]." } }],
+      });
+    },
+  );
+  vi.mocked(bridge.archiveSource).mockResolvedValue({
+    title: "Ruling.pdf",
+    location: "Page 2",
+    text: "The hearing starts Friday.",
+    can_open_original: true,
+  });
+  render(
+    <Chat
+      config={config}
+      models={[{ name: config.model, size: 1 }]}
+      connected={false}
+      ollamaOnline
+      report={vi.fn()}
+    />,
+  );
+  fireEvent.click(screen.getByRole("checkbox", { name: "Use SSD archive" }));
+  fireEvent.change(screen.getByRole("textbox", { name: "Message" }), {
+    target: { value: "When is the hearing?" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Send message" }));
+  expect(
+    await screen.findByText("The hearing starts Friday [1]."),
+  ).toBeVisible();
+  expect(bridge.saveHistory).not.toHaveBeenCalled();
+  fireEvent.click(
+    screen.getByRole("button", { name: "[1] Ruling.pdf · Page 2" }),
+  );
+  expect(
+    await screen.findByRole("region", { name: "Archive source passage" }),
+  ).toBeVisible();
+  expect(bridge.archiveSource).toHaveBeenCalledWith(source);
 });

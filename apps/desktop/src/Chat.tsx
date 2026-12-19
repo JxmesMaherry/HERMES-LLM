@@ -11,16 +11,27 @@ import {
 } from "lucide-react";
 import { bridge, errorText } from "./bridge";
 import { Button } from "./components";
-import type { Config, Conversation, Model, Message } from "./types";
+import type {
+  ArchiveCitation,
+  ArchiveSourceRef,
+  ArchiveSourceView,
+  Config,
+  Conversation,
+  Model,
+  Message,
+  StreamEvent,
+} from "./types";
 export default function Chat({
   config,
   models,
   connected,
+  ollamaOnline = connected,
   report,
 }: {
   config: Config;
   models: Model[];
   connected: boolean;
+  ollamaOnline?: boolean;
   report: (error: string) => void;
 }) {
   const [history, setHistory] = useState<Conversation[]>([]);
@@ -31,7 +42,24 @@ export default function Chat({
   const [streaming, setStreaming] = useState(false);
   const [useKnowledge, setUseKnowledge] = useState(false);
   const [sources, setSources] = useState<string[]>([]);
+  const [useArchive, setUseArchive] = useState(false);
+  const [archiveResults, setArchiveResults] = useState<
+    Record<
+      number,
+      {
+        citations: ArchiveCitation[];
+        incomplete: number;
+      }
+    >
+  >({});
+  const [sourceView, setSourceView] = useState<{
+    source: ArchiveSourceRef;
+    turn: number;
+    view: ArchiveSourceView;
+  } | null>(null);
+  const [sourceBusy, setSourceBusy] = useState(false);
   const request = useRef<string | null>(null);
+  const canChat = useArchive ? ollamaOnline : connected;
   const bottom = useRef<HTMLDivElement>(null);
   const loaded = useRef(false);
   useEffect(() => {
@@ -51,84 +79,136 @@ export default function Chat({
     setHistory(next);
   };
   async function send() {
-    if (!input.trim() || streaming || !connected || !loaded.current) return;
+    if (
+      !input.trim() ||
+      streaming ||
+      sourceBusy ||
+      !canChat ||
+      (!useArchive && !loaded.current)
+    )
+      return;
+    if (!models.some((candidate) => candidate.name === model)) return;
     const id = active ?? crypto.randomUUID();
     const prompt = input.trim();
+    if (useArchive && new TextEncoder().encode(prompt).length > 3000) {
+      report("Shorten the archive question to 3,000 bytes.");
+      return;
+    }
     const next: Message[] = [...messages, { role: "user", content: prompt }];
+    const assistantIndex = next.length;
     setActive(id);
     setInput("");
     setMessages([...next, { role: "assistant", content: "" }]);
     setStreaming(true);
     setSources([]);
+    setSourceView(null);
     const requestId = crypto.randomUUID();
     request.current = requestId;
     let answer = "";
-    try {
-      // Save the user turn before the network request so an interrupted process keeps it.
-      await persist([
+    const saveTurn = (turns: Message[]) =>
+      persist([
         {
           id,
-          title: next[0].content.slice(0, 64),
-          messages: next,
+          title: turns[0].content.slice(0, 64),
+          messages: turns,
           model,
           updated: Date.now(),
         },
         ...history.filter((c) => c.id !== id),
       ]);
-      await bridge.chat(requestId, model, next, useKnowledge, (event) => {
-        const text = event.choices?.[0]?.delta?.content;
-        if (text) {
-          answer += text;
-          setMessages([...next, { role: "assistant", content: answer }]);
-        }
-        if (event.sources)
-          setSources(
-            event.sources.map(
-              (s) =>
-                s.source?.name ?? s.metadata?.[0]?.name ?? "Indexed document",
-            ),
-          );
-      });
+    const update = (event: StreamEvent) => {
+      const text = event.choices?.[0]?.delta?.content;
+      if (text) {
+        answer += text;
+        setMessages([...next, { role: "assistant", content: answer }]);
+      }
+      if (event.sources) {
+        setSources(
+          event.sources.map(
+            (s) =>
+              s.source?.name ?? s.metadata?.[0]?.name ?? "Indexed document",
+          ),
+        );
+      }
+      if (event.archive_sources) {
+        const citations = event.archive_sources;
+        setArchiveResults((old) => ({
+          ...old,
+          [assistantIndex]: {
+            citations,
+            incomplete: event.archive_incomplete ?? 0,
+          },
+        }));
+      }
+    };
+    try {
+      // Archive passages and the answers that quote them stay in this session.
+      if (useArchive) {
+        await bridge.askArchive(requestId, model, prompt, update);
+      } else {
+        await saveTurn(next);
+        await bridge.chat(requestId, model, next, useKnowledge, update);
+      }
       if (!answer)
         report(
-          "The backend completed without answer text. Check the model and Open WebUI logs.",
+          "The local model returned no answer text. Check Ollama and retry.",
         );
-    } catch (e) {
-      report(errorText(e));
+    } catch (error) {
+      report(errorText(error));
     } finally {
       const completed: Message[] = answer
         ? [...next, { role: "assistant", content: answer }]
         : next;
-      try {
-        await persist([
-          {
-            id,
-            title: next[0].content.slice(0, 64),
-            messages: completed,
-            model,
-            updated: Date.now(),
-          },
-          ...history.filter((c) => c.id !== id),
-        ]);
-      } catch (e) {
-        report(errorText(e));
+      if (useArchive && !answer) {
+        setArchiveResults((old) => {
+          const nextResults = { ...old };
+          delete nextResults[assistantIndex];
+          return nextResults;
+        });
+      }
+      if (!useArchive) {
+        try {
+          await saveTurn(completed);
+        } catch (error) {
+          report(errorText(error));
+        }
       }
       setMessages(completed);
       setStreaming(false);
       request.current = null;
     }
   }
+
   function newChat() {
     setActive(null);
     setMessages([]);
     setSources([]);
+    setArchiveResults({});
+    setSourceView(null);
     setInput("");
     setModel(config.model);
   }
+
+  async function viewSource(citation: ArchiveCitation, turn: number) {
+    setSourceBusy(true);
+    setSourceView(null);
+    try {
+      setSourceView({
+        turn,
+        source: citation.source,
+        view: await bridge.archiveSource(citation.source),
+      });
+    } catch (error) {
+      report(errorText(error));
+    } finally {
+      setSourceBusy(false);
+    }
+  }
+
   return (
     <div className="chat-layout">
       <aside className="chat-history">
-        <Button secondary disabled={streaming} onClick={newChat}>
+        <Button secondary disabled={streaming || sourceBusy} onClick={newChat}>
           <MessageSquarePlus size={16} />
           New conversation
         </Button>
@@ -142,8 +222,10 @@ export default function Chat({
             className={`history-item ${active === c.id ? "selected" : ""}`}
           >
             <button
-              disabled={streaming}
+              disabled={streaming || sourceBusy}
               onClick={() => {
+                newChat();
+                setUseArchive(false);
                 setActive(c.id);
                 setMessages(c.messages);
                 setModel(c.model);
@@ -154,7 +236,7 @@ export default function Chat({
             </button>
             <button
               aria-label={`Delete ${c.title}`}
-              disabled={streaming}
+              disabled={streaming || sourceBusy}
               onClick={() =>
                 void persist(history.filter((h) => h.id !== c.id))
                   .then(() => {
@@ -168,8 +250,9 @@ export default function Chat({
           </div>
         ))}
         <p className="history-note">
-          Desktop history is stored locally. Open WebUI browser chats have their
-          own history.
+          {useArchive
+            ? "SSD archive answers and citations stay in this session."
+            : "Desktop history is stored locally. Open WebUI has its own browser history."}
         </p>
       </aside>
       <section className="chat-main">
@@ -190,18 +273,35 @@ export default function Chat({
               ))}
             </select>
           </div>
-          <label
-            className={`knowledge-toggle ${useKnowledge ? "enabled" : ""}`}
-          >
-            <BookOpen size={16} />
-            <input
-              type="checkbox"
-              checked={useKnowledge}
-              disabled={!config.knowledge_id || streaming}
-              onChange={(e) => setUseKnowledge(e.target.checked)}
-            />
-            Use knowledge base
-          </label>
+          <div className="chat-retrieval-options">
+            <label
+              className={`knowledge-toggle ${!useArchive && useKnowledge ? "enabled" : ""}`}
+            >
+              <BookOpen size={16} />
+              <input
+                type="checkbox"
+                checked={!useArchive && useKnowledge}
+                disabled={useArchive || !config.knowledge_id || streaming}
+                onChange={(e) => setUseKnowledge(e.target.checked)}
+              />
+              Use knowledge base
+            </label>
+            <label
+              className={`knowledge-toggle ${useArchive ? "enabled" : ""}`}
+            >
+              <BookOpen size={16} />
+              <input
+                type="checkbox"
+                checked={useArchive}
+                disabled={streaming || sourceBusy}
+                onChange={(event) => {
+                  setUseArchive(event.target.checked);
+                  if (messages.length > 0) newChat();
+                }}
+              />
+              Use SSD archive
+            </label>
+          </div>
         </header>
         <div className="messages">
           {!messages.length && (
@@ -210,31 +310,35 @@ export default function Chat({
                 <Sparkles size={34} />
               </div>
               <p className="eyebrow">A SPACE TO THINK</p>
-              <h1>What’s on your mind?</h1>
+              <h1>
+                {useArchive ? "Ask your SSD archive" : "What’s on your mind?"}
+              </h1>
               <p>
-                Explore an idea, work through a problem,
-                <br />
-                or find an answer in your documents.
+                {useArchive
+                  ? "Ask about original documents, imported conversations and saved memories."
+                  : "Explore an idea, work through a problem, or find an answer in your documents."}
               </p>
-              <div className="suggestions">
-                {[
-                  "Help me think through an idea",
-                  "Summarise what you know about…",
-                  "Find a fact in my documents",
-                ].map((s) => (
-                  <button
-                    key={s}
-                    onClick={() => {
-                      setInput(s);
-                      if (s.startsWith("Find") && config.knowledge_id)
-                        setUseKnowledge(true);
-                    }}
-                  >
-                    {s}
-                    <ArrowUp size={13} />
-                  </button>
-                ))}
-              </div>
+              {!useArchive && (
+                <div className="suggestions">
+                  {[
+                    "Help me think through an idea",
+                    "Summarise what you know about…",
+                    "Find a fact in my documents",
+                  ].map((s) => (
+                    <button
+                      key={s}
+                      onClick={() => {
+                        setInput(s);
+                        if (s.startsWith("Find") && config.knowledge_id)
+                          setUseKnowledge(true);
+                      }}
+                    >
+                      {s}
+                      <ArrowUp size={13} />
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           )}
           {messages.map((m, i) => (
@@ -257,6 +361,65 @@ export default function Chat({
                   {m.content || (streaming ? "Thinking…" : "")}
                 </ReactMarkdown>
               </div>
+              {m.role === "assistant" && archiveResults[i] && (
+                <div className="sources archive-citations">
+                  {archiveResults[i].citations.length > 0 && (
+                    <>
+                      <strong>Retrieved archive sources</strong>
+                      <ol>
+                        {archiveResults[i].citations.map((citation, index) => (
+                          <li key={index}>
+                            <button
+                              type="button"
+                              className="text-button"
+                              disabled={sourceBusy}
+                              onClick={() => void viewSource(citation, i)}
+                            >
+                              [{index + 1}] {citation.title} ·{" "}
+                              {citation.location}
+                            </button>
+                          </li>
+                        ))}
+                      </ol>
+                    </>
+                  )}
+                  {archiveResults[i].incomplete > 0 && (
+                    <p role="status">
+                      {archiveResults[i].incomplete} archive items were only
+                      partly searchable or could not be indexed.
+                    </p>
+                  )}
+                  {sourceView?.turn === i && (
+                    <section
+                      className="archive-transcript"
+                      aria-label="Archive source passage"
+                    >
+                      <h3>{sourceView.view.title}</h3>
+                      <p>{sourceView.view.location}</p>
+                      <p className="archive-memory-text">
+                        {sourceView.view.text}
+                      </p>
+                      <div className="button-row">
+                        {sourceView.view.can_open_original && (
+                          <Button
+                            secondary
+                            onClick={() =>
+                              void bridge
+                                .openArchiveOriginal(sourceView.source)
+                                .catch((error) => report(errorText(error)))
+                            }
+                          >
+                            Open original document
+                          </Button>
+                        )}
+                        <Button secondary onClick={() => setSourceView(null)}>
+                          Close source
+                        </Button>
+                      </div>
+                    </section>
+                  )}
+                </div>
+              )}
             </article>
           ))}
           {sources.length > 0 && (
@@ -277,14 +440,18 @@ export default function Chat({
           <textarea
             aria-label="Message"
             placeholder={
-              connected
-                ? "Ask anything. It stays on this Mac."
-                : "Start the backend and sign in to chat."
+              useArchive
+                ? canChat
+                  ? "Ask a question about your SSD archive."
+                  : "Start Ollama to ask your archive."
+                : canChat
+                  ? "Ask anything. It stays on this Mac."
+                  : "Start the backend and sign in to chat."
             }
             value={input}
             onChange={(e) => setInput(e.target.value)}
             rows={3}
-            maxLength={200_000}
+            maxLength={useArchive ? 3000 : 200_000}
             disabled={streaming}
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey) {
@@ -297,7 +464,11 @@ export default function Chat({
             <span>
               <i className="local-dot" />
               Local inference
-              {useKnowledge ? " · Knowledge retrieval enabled" : ""}
+              {useArchive
+                ? " · SSD archive search"
+                : useKnowledge
+                  ? " · Knowledge retrieval enabled"
+                  : ""}
             </span>
             {streaming ? (
               <button
@@ -318,7 +489,8 @@ export default function Chat({
                 className="send"
                 aria-label="Send message"
                 disabled={
-                  !connected ||
+                  !canChat ||
+                  sourceBusy ||
                   !input.trim() ||
                   !models.some((m) => m.name === model)
                 }

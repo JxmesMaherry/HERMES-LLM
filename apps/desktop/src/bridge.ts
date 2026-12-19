@@ -11,6 +11,8 @@ import type {
   ConversationProvider,
   ArchiveMemoryPage,
   ArchiveMemory,
+  ArchiveSourceRef,
+  ArchiveSourceView,
   MemoryDraft,
   Health,
   Model,
@@ -142,6 +144,20 @@ export const bridge = {
       events,
     });
   },
+  askArchive: (
+    requestId: string,
+    model: string,
+    question: string,
+    update: (event: StreamEvent) => void,
+  ) => {
+    const events = new Channel<StreamEvent>();
+    events.onmessage = update;
+    return call<void>("ask_archive", { requestId, model, question, events });
+  },
+  archiveSource: (source: ArchiveSourceRef) =>
+    call<ArchiveSourceView>("read_archive_source", { source }),
+  openArchiveOriginal: (source: ArchiveSourceRef) =>
+    call<void>("open_archive_original", { source }),
   cancel: (requestId: string) => call<void>("cancel_chat", { requestId }),
 };
 export function errorText(error: unknown): string {

@@ -43,7 +43,9 @@ Manual sync is supported now. Scanned PDFs may need OCR outside HERMES. The defa
 
 The **Archive** page in the development build keeps original documents,
 ChatGPT and Claude export snapshots, and saved memories on a drive you can move
-to another Mac. See [setup, memory and migration](docs/PORTABLE-ARCHIVE.md).
+to another Mac. In **Chat**, **Use SSD archive** searches these sources
+and links answers to the retrieved passages. See
+[setup, archive search and migration](docs/PORTABLE-ARCHIVE.md).
 
 ## Stress-test your setup
 

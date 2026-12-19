@@ -431,6 +431,28 @@ main {
   display: grid;
   gap: 12px;
 }
+.chat-retrieval-options {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.archive-citations {
+  display: block;
+  margin: 12px 0 0;
+  overflow-wrap: anywhere;
+}
+.archive-citations ol {
+  list-style: none;
+  padding-left: 0;
+}
+.archive-citations li + li {
+  margin-top: 4px;
+}
+.archive-citations li button {
+  white-space: normal;
+  text-align: left;
+}
 .status-card {
   padding: 20px;
 }

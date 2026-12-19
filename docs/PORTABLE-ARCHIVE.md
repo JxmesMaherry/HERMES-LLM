@@ -66,6 +66,33 @@ confirmation. Its source conversation stays in the archive. Backup copies
 may retain past versions. Memories are saved only when you choose to save
 them and are available in the Archive screen.
 
+## Ask questions about the archive
+
+1. Open your SSD archive and import the material you want to search. Start
+   Ollama and select an installed local model in **Chat**.
+2. Turn on **Use SSD archive** and ask a question. Include a case name,
+   phrase or other term likely to appear in the archive. The first question
+   builds an in-memory full-text index. Later questions reuse it and pick
+   up added, edited or deleted archive records.
+3. An answer links numbered sources below its text. Select a number to
+   read a passage from the cited PDF page, transcript message or memory
+   revision. For documents, **Open original document** opens the archived
+   copy in the Mac's default viewer.
+
+This mode searches locally and sends relevant passages to a verified
+local Ollama model on the Mac. It works independently of Open WebUI.
+Questions, answers, citations and the search index stay in the running
+HERMES session. Ask each question with enough detail to stand on its own.
+Use a case name or phrase to narrow a broad query. A citation identifies
+a retrieved passage. Check that the passage actually supports the answer.
+
+Text PDFs, Unicode text files, Markdown, readable chat messages and current
+memory revisions are searchable. Image-only pages need OCR before import.
+The UI reports skipped or partially searchable items. The preview indexes
+up to 128 MiB of passage text and titles per archive session, up to 4 MiB
+per item and the first 2,500 pages per PDF. A question supplies up to six
+retrieved passages to the model.
+
 ## Move the archive or restore a copy
 
 1. Wait for archive operations to finish, quit HERMES and make a separate
@@ -107,7 +134,6 @@ same selection. Preserve the archive before investigating any reported
 integrity error.
 
 The existing Library search index, desktop chat history, Open WebUI data
-and sign-in credentials are separate. Imported conversations are available
-in the Archive viewer. Search indexing, managed backups and cloud
-connectors are later phases.
+and sign-in credentials are separate. Archive search has its own in-memory
+index. Managed backups and cloud connectors are later phases.
 For current app data, follow [the existing backup guide](SECURITY.md#backup-and-restore).
