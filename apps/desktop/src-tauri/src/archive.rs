@@ -1,6 +1,8 @@
 mod conversations;
+mod memory;
 
 pub use conversations::{ConversationPage, ConversationReport};
+pub use memory::{Memory, MemoryDraft, MemoryPage};
 
 use crate::{
     error::{message, Result},
@@ -342,6 +344,7 @@ impl Location {
             }
         }
         conversations::verify(&archive, &mut result)?;
+        memory::verify(&archive, &mut result)?;
         Ok(result)
     }
 }

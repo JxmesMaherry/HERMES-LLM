@@ -191,3 +191,61 @@ pub async fn read_archive_conversation(
     })
     .await
 }
+
+async fn with_open_archive<T: Send + 'static>(
+    state: &AppState,
+    operation: impl FnOnce(Location) -> Result<T> + Send + 'static,
+) -> Result<T> {
+    let app_data = state.root.clone();
+    on_disk(move || {
+        let location = Location::load(&app_data)?
+            .ok_or_else(|| message("Create or open an archive first."))?;
+        operation(location)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn list_archive_memories(
+    state: State<'_, AppState>,
+    query: String,
+    page: usize,
+) -> Result<crate::archive::MemoryPage> {
+    with_open_archive(&state, move |location| location.memories(&query, page)).await
+}
+
+#[tauri::command]
+pub async fn read_archive_memory(
+    state: State<'_, AppState>,
+    id: uuid::Uuid,
+) -> Result<crate::archive::Memory> {
+    with_open_archive(&state, move |location| location.memory(id)).await
+}
+
+#[tauri::command]
+pub async fn save_archive_memory(
+    state: State<'_, AppState>,
+    draft: crate::archive::MemoryDraft,
+) -> Result<uuid::Uuid> {
+    let _guard = state
+        .operation
+        .try_lock()
+        .map_err(|_| message("Wait for the current archive operation before saving."))?;
+    with_open_archive(&state, move |location| location.save_memory(draft)).await
+}
+
+#[tauri::command]
+pub async fn delete_archive_memory(
+    state: State<'_, AppState>,
+    id: uuid::Uuid,
+    expected_revision: usize,
+) -> Result<()> {
+    let _guard = state
+        .operation
+        .try_lock()
+        .map_err(|_| message("Wait for the current archive operation before deleting."))?;
+    with_open_archive(&state, move |location| {
+        location.delete_memory(id, expected_revision)
+    })
+    .await
+}

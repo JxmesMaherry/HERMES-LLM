@@ -251,6 +251,23 @@ fn snapshot_name(entry: &Entry) -> String {
     format!("{}.json", entry.id)
 }
 
+pub(super) fn memory_source(archive: &Archive, id: &str) -> Result<super::memory::Source> {
+    let store = Store::open(archive)?
+        .ok_or_else(|| message("The source conversation is not in this archive."))?;
+    let entry = store
+        .catalogue
+        .entries
+        .iter()
+        .find(|entry| entry.id == id)
+        .ok_or_else(|| message("The source conversation is not in this archive."))?;
+    store.read_entry(entry)?;
+    Ok(super::memory::Source::conversation(
+        entry.id.clone(),
+        entry.title.clone(),
+        entry.provider,
+    ))
+}
+
 pub(super) fn verify(archive: &Archive, verification: &mut Verification) -> Result<()> {
     if let Some(store) = Store::open(archive)? {
         for entry in &store.catalogue.entries {
