@@ -1,7 +1,7 @@
 use super::{
     ambient_directory, open_directory, open_file, private_dir, read_bounded, read_json,
-    record_issue, valid_hash, write_bytes, write_json, Archive, Location, Verification, CATALOGUE,
-    MAX_CATALOGUE_BYTES,
+    record_issue, valid_hash, write_bytes, write_json, Access, Archive, Location, Verification,
+    CATALOGUE, MAX_CATALOGUE_BYTES,
 };
 use crate::{
     conversation_import::{self, Conversation, Provider, MAX_EXPORT_BYTES},
@@ -66,7 +66,7 @@ impl Location {
                 "Select up to 32 conversation export files at a time.",
             ));
         }
-        let archive = Archive::open(self)?;
+        let archive = Archive::open(self, Access::Write)?;
         let mut store = Store::open(&archive)?.map_or_else(|| Store::create(&archive), Ok)?;
         let mut known: HashSet<_> = store
             .catalogue
@@ -106,7 +106,7 @@ impl Location {
     }
 
     pub fn conversations(&self, page: usize) -> Result<ConversationPage> {
-        let archive = Archive::open(self)?;
+        let archive = Archive::open(self, Access::Read)?;
         let Some(store) = Store::open(&archive)? else {
             return Ok(ConversationPage::default());
         };
@@ -124,7 +124,7 @@ impl Location {
     }
 
     pub fn conversation(&self, id: &str) -> Result<Conversation> {
-        let archive = Archive::open(self)?;
+        let archive = Archive::open(self, Access::Read)?;
         let store = Store::open(&archive)?
             .ok_or_else(|| message("This archive has no imported conversations."))?;
         let entry = store

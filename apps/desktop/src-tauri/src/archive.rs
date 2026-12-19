@@ -108,8 +108,34 @@ pub struct Verification {
 struct Archive {
     dir: Dir,
     originals: Dir,
-    _lock: fs::File,
+    _lock: ArchiveLock,
     catalogue: Catalogue,
+}
+
+enum Access {
+    Read,
+    Write,
+}
+
+struct ArchiveLock(fs::File);
+
+impl ArchiveLock {
+    fn acquire(dir: &Dir, access: Access) -> Result<Self> {
+        let file = open_file(dir, LOCK, 0)?.into_std();
+        let result = match access {
+            Access::Read => file.try_lock_shared(),
+            Access::Write => file.try_lock(),
+        };
+        result.map_err(|_| message("The archive is in use or cannot be locked. Wait for the other operation and retry."))?;
+        Ok(Self(file))
+    }
+}
+
+impl Drop for ArchiveLock {
+    fn drop(&mut self) {
+        // Release explicitly even if a subprocess briefly inherited the descriptor.
+        let _ = self.0.unlock();
+    }
 }
 
 fn new_file(dir: &Dir, name: impl AsRef<Path>) -> Result<File> {
@@ -239,7 +265,7 @@ impl Location {
                 id: read_manifest(&dir)?.id,
             }
         };
-        Archive::open(&location)?;
+        Archive::open(&location, Access::Read)?;
         Ok(location)
     }
 
@@ -286,7 +312,7 @@ impl Location {
     }
 
     pub fn status(self) -> Status {
-        match Archive::open(&self) {
+        match Archive::open(&self, Access::Read) {
             Ok(archive) => Status::Ready {
                 location: self,
                 summary: archive.summary(),
@@ -302,7 +328,7 @@ impl Location {
         if files.len() > MAX_FILES {
             return Err(message("Select up to 100 documents at a time."));
         }
-        let mut archive = Archive::open(self)?;
+        let mut archive = Archive::open(self, Access::Write)?;
         let mut report = ImportReport::default();
         for path in files {
             match archive.import_one(path) {
@@ -334,7 +360,7 @@ impl Location {
     }
 
     pub fn verify(&self) -> Result<Verification> {
-        let archive = Archive::open(self)?;
+        let archive = Archive::open(self, Access::Read)?;
         let mut result = Verification::default();
         for entry in &archive.catalogue.entries {
             result.checked += 1;
@@ -376,7 +402,7 @@ fn entry_id(filename: &str, sha256: &str) -> String {
 }
 
 impl Archive {
-    fn open(location: &Location) -> Result<Self> {
+    fn open(location: &Location, access: Access) -> Result<Self> {
         if location.path.canonicalize().ok().as_ref() != Some(&location.path) {
             return Err(message("The archive is unavailable at its saved location. Connect and unlock the drive, or open the archive at its new location."));
         }
@@ -384,10 +410,7 @@ impl Archive {
         if read_manifest(&dir)?.id != location.id {
             return Err(message("This folder contains a different HERMES archive. Open it explicitly to switch archives."));
         }
-        let lock = open_file(&dir, LOCK, 0)?.into_std();
-        // Shared reads and writes all use the same exclusive lock, released on drop.
-        lock.try_lock()
-            .map_err(|_| message("The archive is in use or cannot be locked. Close it on the other device and retry."))?;
+        let lock = ArchiveLock::acquire(&dir, access)?;
         let originals = open_directory(&dir, ORIGINALS)?;
         let catalogue: Catalogue = read_json(&dir, CATALOGUE, MAX_CATALOGUE_BYTES)?;
         let mut ids = HashSet::new();
@@ -543,7 +566,7 @@ mod tests {
             reopened.path
         );
         assert_eq!(first.id, reopened.id);
-        let archive = Archive::open(&reopened).unwrap();
+        let archive = Archive::open(&reopened, Access::Read).unwrap();
         let entries = &archive.catalogue.entries;
         assert_eq!(entries.len(), 2);
         assert_ne!(entries[0].sha256, entries[1].sha256);
@@ -575,15 +598,23 @@ mod tests {
         let manifest = fs::read(location.path.join(MARKER)).unwrap();
         assert!(Location::create(parent.path()).is_err());
         assert_eq!(fs::read(location.path.join(MARKER)).unwrap(), manifest);
-        assert!(Archive::open(&Location {
-            id: Uuid::new_v4(),
-            ..location.clone()
-        })
+        assert!(Archive::open(
+            &Location {
+                id: Uuid::new_v4(),
+                ..location.clone()
+            },
+            Access::Read
+        )
         .is_err());
-        let opened = Archive::open(&location).unwrap();
-        assert!(Archive::open(&location).is_err());
+        let opened = Archive::open(&location, Access::Write).unwrap();
+        assert!(Archive::open(&location, Access::Write).is_err());
+        assert!(Archive::open(&location, Access::Read).is_err());
         drop(opened);
-        assert!(Archive::open(&location).is_ok());
+        let reader = Archive::open(&location, Access::Read).unwrap();
+        assert!(Archive::open(&location, Access::Read).is_ok());
+        assert!(Archive::open(&location, Access::Write).is_err());
+        drop(reader);
+        assert!(Archive::open(&location, Access::Write).is_ok());
 
         let incomplete = tempfile::tempdir().unwrap();
         fs::create_dir(incomplete.path().join("HERMES")).unwrap();
@@ -614,6 +645,6 @@ mod tests {
             serde_json::to_vec(&catalogue).unwrap(),
         )
         .unwrap();
-        assert!(Archive::open(&location).is_err());
+        assert!(Archive::open(&location, Access::Read).is_err());
     }
 }

@@ -81,8 +81,9 @@ them and are available in the Archive screen.
 If the drive is disconnected or the path now contains a different archive,
 HERMES reports it as unavailable. Once connected, use **Check drive** or
 open the archive at its new path. Archive operations are designed for
-directly attached storage and a single active reader or writer. Avoid
-syncing the live folder with cloud drives or opening it over a network share.
+directly attached storage. HERMES allows concurrent reads and coordinates
+writes with an exclusive lock. Avoid syncing the live folder with cloud
+drives or opening it over a network share.
 
 ## What's on disk
 

@@ -1,5 +1,5 @@
 use super::{
-    conversations, read_json, record_issue, valid_hash, write_json, Archive, Location,
+    conversations, read_json, record_issue, valid_hash, write_json, Access, Archive, Location,
     Verification, MAX_CATALOGUE_BYTES,
 };
 use crate::{
@@ -91,7 +91,7 @@ impl Location {
         if query.chars().count() > MAX_TITLE {
             return Err(message("Narrow your search to 160 characters."));
         }
-        let archive = Archive::open(self)?;
+        let archive = Archive::open(self, Access::Read)?;
         let store = Store::open(&archive)?;
         let query = query.trim().to_lowercase();
         let mut total = 0;
@@ -118,7 +118,7 @@ impl Location {
     }
 
     pub fn memory(&self, id: Uuid) -> Result<Memory> {
-        let archive = Archive::open(self)?;
+        let archive = Archive::open(self, Access::Read)?;
         Store::open(&archive)?
             .memories
             .into_iter()
@@ -127,7 +127,7 @@ impl Location {
     }
 
     pub fn save_memory(&self, draft: MemoryDraft) -> Result<Uuid> {
-        let archive = Archive::open(self)?;
+        let archive = Archive::open(self, Access::Write)?;
         let mut store = Store::open(&archive)?;
         let memory = match draft {
             MemoryDraft::Create {
@@ -166,7 +166,7 @@ impl Location {
     }
 
     pub fn delete_memory(&self, id: Uuid, expected_revision: usize) -> Result<()> {
-        let archive = Archive::open(self)?;
+        let archive = Archive::open(self, Access::Write)?;
         let mut store = Store::open(&archive)?;
         let index = store.current_index(id, expected_revision)?;
         store.memories.remove(index);
