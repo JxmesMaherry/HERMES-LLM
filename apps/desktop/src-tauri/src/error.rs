@@ -8,6 +8,8 @@ pub enum Error {
     Io(#[from] std::io::Error),
     #[error("The local service request failed. Check that the service is running, then retry.")]
     Http(#[from] reqwest::Error),
+    #[error("The local search index could not be used. Retry or reopen the archive.")]
+    Search(#[from] rusqlite::Error),
     #[error("Local data or the backend response has an unsupported format.")]
     Json(#[from] serde_json::Error),
 }

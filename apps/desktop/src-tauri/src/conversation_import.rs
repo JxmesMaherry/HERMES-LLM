@@ -31,14 +31,14 @@ pub struct Conversation {
 
 #[derive(Deserialize, Serialize)]
 pub struct Message {
-    role: Role,
-    text: String,
+    pub(crate) role: Role,
+    pub(crate) text: String,
     created_at: Option<Value>,
 }
 
 #[derive(Deserialize, Serialize)]
 #[serde(rename_all = "snake_case")]
-enum Role {
+pub(crate) enum Role {
     User,
     Assistant,
 }

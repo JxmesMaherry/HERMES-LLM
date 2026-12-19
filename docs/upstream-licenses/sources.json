@@ -1,5 +1,10 @@
 [
   {
+    "package": "alloc-stdlib-0.2.4",
+    "file": "LICENSE",
+    "source": "https://raw.githubusercontent.com/dropbox/rust-alloc-no-stdlib/ae42d22078b98549e987d2f03d12df7b984fde47/LICENSE"
+  },
+  {
     "package": "alloc-stdlib-0.3.0",
     "file": "LICENSE",
     "source": "https://raw.githubusercontent.com/dropbox/rust-alloc-no-stdlib/0a81fd6928ea3b33c8cd484aa4575d50ffb98012/LICENSE"

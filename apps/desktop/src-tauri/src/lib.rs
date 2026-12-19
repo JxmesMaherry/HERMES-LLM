@@ -1,5 +1,6 @@
 mod api;
 mod archive;
+mod archive_chat;
 mod archive_commands;
 mod config;
 mod conversation_import;
@@ -32,6 +33,7 @@ pub struct AppState {
     plan: Mutex<Option<sync::Plan>>,
     chats: Mutex<HashMap<String, CancellationToken>>,
     operation: tokio::sync::Mutex<()>,
+    archive_index: Arc<Mutex<archive::ArchiveIndex>>,
 }
 impl AppState {
     fn settings(&self) -> Config {
@@ -514,12 +516,16 @@ pub fn run() {
                 plan: Mutex::new(None),
                 chats: Mutex::new(HashMap::new()),
                 operation: tokio::sync::Mutex::new(()),
+                archive_index: Arc::new(Mutex::new(archive::ArchiveIndex::default())),
             });
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
             get_config,
             archive_commands::archive_status,
+            archive_chat::ask_archive,
+            archive_chat::read_archive_source,
+            archive_chat::open_archive_original,
             archive_commands::choose_archive,
             archive_commands::import_archive_files,
             archive_commands::verify_archive,

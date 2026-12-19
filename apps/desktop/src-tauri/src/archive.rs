@@ -1,8 +1,10 @@
 mod conversations;
 mod memory;
+mod search;
 
 pub use conversations::{ConversationPage, ConversationReport};
 pub use memory::{Memory, MemoryDraft, MemoryPage};
+pub use search::{ArchiveIndex, Citation, SourceRef, SourceView};
 
 use crate::{
     error::{message, Result},
@@ -33,7 +35,7 @@ pub const MAX_FILES: usize = 100;
 const MAX_FILE_BYTES: u64 = 50 * 1024 * 1024;
 const MAX_ISSUES: usize = 20;
 
-#[derive(Clone, Debug, Deserialize, Serialize)]
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct Location {
     path: PathBuf,
@@ -511,7 +513,7 @@ impl Archive {
         result
     }
 
-    fn verify_entry(&self, entry: &Entry) -> Result<()> {
+    fn read_entry(&self, entry: &Entry) -> Result<Vec<u8>> {
         let dir = open_directory(&self.originals, &entry.id)?;
         let bytes = read_bounded(open_file(&dir, &entry.filename, entry.size)?, entry.size)?;
         if bytes.len() as u64 != entry.size || sync::hash(&bytes) != entry.sha256 {
@@ -519,7 +521,11 @@ impl Archive {
                 "The stored original does not match its recorded fingerprint.",
             ));
         }
-        Ok(())
+        Ok(bytes)
+    }
+
+    fn verify_entry(&self, entry: &Entry) -> Result<()> {
+        self.read_entry(entry).map(|_| ())
     }
 }
 

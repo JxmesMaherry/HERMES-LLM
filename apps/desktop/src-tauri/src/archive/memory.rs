@@ -35,17 +35,17 @@ impl Source {
 }
 
 #[derive(Deserialize, Serialize)]
-struct Revision {
-    title: String,
-    text: String,
+pub(super) struct Revision {
+    pub(super) title: String,
+    pub(super) text: String,
     saved_at: u64,
 }
 
 #[derive(Deserialize, Serialize)]
 pub struct Memory {
-    id: Uuid,
+    pub(super) id: Uuid,
     source: Option<Source>,
-    revisions: Vec<Revision>,
+    pub(super) revisions: Vec<Revision>,
 }
 
 #[derive(Serialize)]
@@ -79,11 +79,11 @@ pub enum MemoryDraft {
 }
 
 #[derive(Deserialize, Serialize)]
-struct Store {
+pub(super) struct Store {
     version: u32,
     archive_id: Uuid,
     fingerprint: String,
-    memories: Vec<Memory>,
+    pub(super) memories: Vec<Memory>,
 }
 
 impl Location {
@@ -175,7 +175,7 @@ impl Location {
 }
 
 impl Memory {
-    fn latest(&self) -> &Revision {
+    pub(super) fn latest(&self) -> &Revision {
         self.revisions.last().expect("validated memory revisions")
     }
 }
@@ -204,7 +204,7 @@ impl Revision {
 }
 
 impl Store {
-    fn open(archive: &Archive) -> Result<Self> {
+    pub(super) fn open(archive: &Archive) -> Result<Self> {
         let store = match read_json::<Self>(&archive.dir, FILE, MAX_CATALOGUE_BYTES) {
             Ok(store) => store,
             Err(Error::Io(error)) if error.kind() == ErrorKind::NotFound => {

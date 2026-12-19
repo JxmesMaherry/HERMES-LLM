@@ -20,9 +20,9 @@ const MAX_INPUTS: usize = 32;
 const PAGE_SIZE: usize = 20;
 
 #[derive(Clone, Deserialize, Serialize)]
-struct Entry {
-    id: String,
-    title: String,
+pub(super) struct Entry {
+    pub(super) id: String,
+    pub(super) title: String,
     provider: Provider,
     messages: usize,
     bytes: u64,
@@ -30,15 +30,15 @@ struct Entry {
 }
 
 #[derive(Deserialize, Serialize)]
-struct Catalogue {
+pub(super) struct Catalogue {
     version: u32,
     archive_id: Uuid,
-    entries: Vec<Entry>,
+    pub(super) entries: Vec<Entry>,
 }
 
-struct Store {
+pub(super) struct Store {
     dir: Dir,
-    catalogue: Catalogue,
+    pub(super) catalogue: Catalogue,
 }
 
 #[derive(Default, Serialize)]
@@ -133,12 +133,7 @@ impl Location {
             .iter()
             .find(|entry| entry.id == id)
             .ok_or_else(|| message("That conversation is not in the open archive."))?;
-        #[derive(Deserialize)]
-        struct ReadableSnapshot {
-            conversation: Conversation,
-        }
-        let snapshot: ReadableSnapshot = serde_json::from_slice(&store.read_entry(entry)?)?;
-        Ok(snapshot.conversation)
+        store.read_conversation(entry)
     }
 }
 
@@ -152,7 +147,7 @@ impl ConversationReport {
 }
 
 impl Store {
-    fn open(archive: &Archive) -> Result<Option<Self>> {
+    pub(super) fn open(archive: &Archive) -> Result<Option<Self>> {
         let dir = match open_directory(&archive.dir, DIRECTORY) {
             Ok(dir) => dir,
             Err(crate::error::Error::Io(error)) if error.kind() == ErrorKind::NotFound => {
@@ -229,7 +224,16 @@ impl Store {
         }
     }
 
-    fn read_entry(&self, entry: &Entry) -> Result<Vec<u8>> {
+    pub(super) fn read_conversation(&self, entry: &Entry) -> Result<Conversation> {
+        #[derive(Deserialize)]
+        struct ReadableSnapshot {
+            conversation: Conversation,
+        }
+        let snapshot: ReadableSnapshot = serde_json::from_slice(&self.read_entry(entry)?)?;
+        Ok(snapshot.conversation)
+    }
+
+    pub(super) fn read_entry(&self, entry: &Entry) -> Result<Vec<u8>> {
         let bytes = read_bounded(
             open_file(&self.dir, &snapshot_name(entry), entry.bytes)?,
             entry.bytes,
