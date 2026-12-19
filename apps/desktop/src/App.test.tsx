@@ -8,6 +8,7 @@ import {
 } from "@testing-library/react";
 import App from "./App";
 import ArchiveConversations from "./ArchiveConversations";
+import ArchiveMemories from "./ArchiveMemories";
 import PasswordDialog from "./PasswordDialog";
 import AccountRecovery from "./AccountRecovery";
 import Dashboard from "./Dashboard";
@@ -44,6 +45,10 @@ vi.mock("./bridge", async () => {
       archiveConversations: vi.fn(async () => ({ total: 0, entries: [] })),
       importArchiveConversations: vi.fn(),
       archiveConversation: vi.fn(),
+      archiveMemories: vi.fn(async () => ({ total: 0, entries: [] })),
+      archiveMemory: vi.fn(),
+      saveArchiveMemory: vi.fn(),
+      deleteArchiveMemory: vi.fn(),
       preview: vi.fn(),
       sync: vi.fn(),
       open: vi.fn(),
@@ -420,4 +425,56 @@ it("imports a Claude export and opens the archived transcript", async () => {
   );
   expect(await screen.findByText("An archived answer.")).toBeVisible();
   expect(bridge.archiveConversation).toHaveBeenCalledWith("fixture-revision");
+});
+
+it("saves an explicit memory linked to its imported snapshot", async () => {
+  const clearSource = vi.fn();
+  vi.mocked(bridge.saveArchiveMemory).mockResolvedValue("memory-id");
+  vi.mocked(bridge.archiveMemory).mockResolvedValue({
+    id: "memory-id",
+    source: {
+      snapshot_id: "snapshot-id",
+      provider: "claude",
+      title: "Research chat",
+    },
+    revisions: [
+      {
+        title: "Review method",
+        text: "Read both judgments.",
+        saved_at: 1700000000,
+      },
+    ],
+  });
+  const props = { ...controls(), clearSource, onChange: vi.fn() };
+  const { rerender } = render(
+    <ArchiveMemories
+      {...props}
+      pendingSource={{
+        snapshot_id: "snapshot-id",
+        provider: "claude",
+        title: "Research chat",
+      }}
+    />,
+  );
+  expect(bridge.saveArchiveMemory).not.toHaveBeenCalled();
+  fireEvent.change(screen.getByLabelText("Memory title"), {
+    target: { value: "Review method" },
+  });
+  fireEvent.change(screen.getByLabelText("Memory text"), {
+    target: { value: "Read both judgments." },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Save memory" }));
+  await waitFor(() =>
+    expect(bridge.saveArchiveMemory).toHaveBeenCalledWith({
+      mode: "create",
+      source_id: "snapshot-id",
+      title: "Review method",
+      text: "Read both judgments.",
+    }),
+  );
+  await waitFor(() => expect(clearSource).toHaveBeenCalled());
+  rerender(<ArchiveMemories {...props} pendingSource={null} />);
+  expect(
+    await screen.findByRole("button", { name: "View source conversation" }),
+  ).toBeVisible();
 });

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { FolderArchive } from "lucide-react";
 import ArchiveConversations from "./ArchiveConversations";
+import ArchiveMemories from "./ArchiveMemories";
 import { bridge, errorText } from "./bridge";
 import { Button, Heading } from "./components";
 import type { Controls } from "./Setup";
@@ -8,11 +9,13 @@ import type {
   ArchiveReport,
   ArchiveStatus,
   ArchiveVerification,
+  MemorySource,
 } from "./types";
 
 export default function Archive({ busy, run }: Pick<Controls, "busy" | "run">) {
   const [status, setStatus] = useState<ArchiveStatus | null>(null);
   const [statusError, setStatusError] = useState("");
+  const [memorySource, setMemorySource] = useState<MemorySource | null>(null);
   const [report, setReport] = useState<ArchiveReport | null>(null);
   const [verification, setVerification] = useState<ArchiveVerification | null>(
     null,
@@ -34,7 +37,9 @@ export default function Archive({ busy, run }: Pick<Controls, "busy" | "run">) {
   }, []);
 
   async function refresh() {
-    setStatus(await bridge.archiveStatus());
+    const refreshed = await bridge.archiveStatus();
+    setStatus(refreshed);
+    if (refreshed.state !== "ready") setMemorySource(null);
     setStatusError("");
   }
 
@@ -42,6 +47,7 @@ export default function Archive({ busy, run }: Pick<Controls, "busy" | "run">) {
     const selected = await bridge.chooseArchive(create);
     if (selected) {
       setStatus(selected);
+      setMemorySource(null);
       setStatusError("");
       setReport(null);
       setVerification(null);
@@ -168,12 +174,21 @@ export default function Archive({ busy, run }: Pick<Controls, "busy" | "run">) {
         </section>
       )}
       {status?.state === "ready" && (
-        <ArchiveConversations
-          key={`${status.location.id}:${status.location.path}`}
-          busy={busy}
-          run={run}
-          onImported={() => setVerification(null)}
-        />
+        <div key={`${status.location.id}:${status.location.path}`}>
+          <ArchiveConversations
+            busy={busy}
+            run={run}
+            onImported={() => setVerification(null)}
+            onRemember={setMemorySource}
+          />
+          <ArchiveMemories
+            busy={busy}
+            run={run}
+            pendingSource={memorySource}
+            clearSource={() => setMemorySource(null)}
+            onChange={() => setVerification(null)}
+          />
+        </div>
       )}
     </>
   );

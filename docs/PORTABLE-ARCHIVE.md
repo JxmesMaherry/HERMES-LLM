@@ -1,7 +1,7 @@
 # Portable archive preview
 
-The Archive page keeps copies of original documents and imported conversations
-in a HERMES folder you can move between Macs. It works without an Ollama model or Open WebUI
+The Archive page keeps original documents, imported conversations and saved
+memories in a HERMES folder you can move between Macs. It works without an Ollama model or Open WebUI
 sign-in. The archive relies on your drive's encryption for protection at rest.
 
 ## Create and verify an archive
@@ -16,8 +16,8 @@ sign-in. The archive relies on your drive's encryption for protection at rest.
    files per batch, up to 50 MiB each. HERMES copies each file, leaving the
    source in place. The same filename and contents count as an existing
    original. Changed contents keep a second copy.
-4. Choose **Verify archive** to check documents and conversation snapshots
-   against their saved SHA-256 fingerprints. Import and verification reports show
+4. Choose **Verify archive** to check documents, conversation snapshots and
+   the memory file against their saved SHA-256 fingerprints. Import and verification reports show
    totals and the first 20 file errors.
 
 ## Import ChatGPT and Claude conversations
@@ -51,6 +51,21 @@ contain up to 128 MiB, and a ZIP can contain up to 512 MiB of conversation
 JSON in total. Individual conversation records can contain up to 32 MiB of
 source JSON. For a large split export, import its JSON files in smaller batches.
 
+## Save and revise memories
+
+Under **Archive → Saved memories**, choose **New memory** to save a note,
+working method or preference. To link a memory to an imported chat, open its
+transcript and choose **Save a memory from this chat**. Write the note you
+want to keep and select **Save memory**. The saved memory links back to that
+exact conversation snapshot, even if you import a later version of the chat.
+
+Search matches words in the current title and text. **Edit memory** saves a
+revision. Open **Earlier revisions** to read previous versions. **Delete
+memory** removes the note and its revisions from the active archive after
+confirmation. Its source conversation stays in the archive. Backup copies
+may retain past versions. Memories are saved only when you choose to save
+them and are available in the Archive screen.
+
 ## Move the archive or restore a copy
 
 1. Wait for archive operations to finish, quit HERMES and make a separate
@@ -60,7 +75,8 @@ source JSON. For a large split export, import its JSON files in smaller batches.
    Connect and unlock the drive, then choose **Archive → Open existing archive**
    and select its `HERMES` folder. The same procedure opens a restored copy.
 3. Choose **Verify archive**. Compare the document and snapshot counts
-   with the previous Mac or backup and confirm the results before relying on the copy.
+   with the previous Mac or backup, and open a saved memory and its source
+   before relying on the copy.
 
 If the drive is disconnected or the path now contains a different archive,
 HERMES reports it as unavailable. Once connected, use **Check drive** or
@@ -79,6 +95,8 @@ syncing the live folder with cloud drives or opening it over a network share.
 - `Conversations/catalogue.json` lists imported snapshots.
   `Conversations/<sha256>.json` contains each readable transcript and its
   source record. These are ordinary JSON files you can read independently.
+- `memory.json` contains saved memories, their revisions and links to source
+  snapshots. HERMES creates it when you first save a memory.
 - `.archive.lock` is used to coordinate access. Keep it with the archive.
 
 An interrupted import may leave a staged or unlisted copy on the drive.

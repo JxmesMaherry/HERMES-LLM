@@ -143,3 +143,36 @@ export interface ArchiveConversation {
   }[];
   transcript_note: string | null;
 }
+
+export interface MemoryRevision {
+  title: string;
+  text: string;
+  saved_at: number;
+}
+
+export interface MemorySource {
+  snapshot_id: string;
+  title: string;
+  provider: ConversationProvider;
+}
+
+export interface ArchiveMemory {
+  id: string;
+  source: MemorySource | null;
+  revisions: MemoryRevision[];
+}
+
+export type MemoryDraft =
+  | { mode: "create"; title: string; text: string; source_id: string | null }
+  | {
+      mode: "edit";
+      id: string;
+      expected_revision: number;
+      title: string;
+      text: string;
+    };
+
+export interface ArchiveMemoryPage {
+  total: number;
+  entries: { id: string; title: string; saved_at: number; revisions: number }[];
+}

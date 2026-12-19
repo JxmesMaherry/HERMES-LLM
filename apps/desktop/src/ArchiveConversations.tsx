@@ -7,6 +7,7 @@ import type {
   ArchiveConversationPage,
   ConversationImportReport,
   ConversationProvider,
+  MemorySource,
 } from "./types";
 
 const PAGE_SIZE = 20;
@@ -16,14 +17,21 @@ export default function ArchiveConversations({
   busy,
   run,
   onImported,
-}: Pick<Controls, "busy" | "run"> & { onImported: () => void }) {
+  onRemember,
+}: Pick<Controls, "busy" | "run"> & {
+  onImported: () => void;
+  onRemember?: (source: MemorySource) => void;
+}) {
   const [page, setPage] = useState(0);
   const [catalogue, setCatalogue] = useState<ArchiveConversationPage | null>(
     null,
   );
   const [error, setError] = useState("");
   const [report, setReport] = useState<ConversationImportReport | null>(null);
-  const [selected, setSelected] = useState<ArchiveConversation | null>(null);
+  const [selected, setSelected] = useState<{
+    id: string;
+    conversation: ArchiveConversation;
+  } | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -110,7 +118,12 @@ export default function ArchiveConversations({
                   disabled={!!busy}
                   onClick={() =>
                     void run("Opening conversation…", async () => {
-                      setSelected(await bridge.archiveConversation(entry.id));
+                      setSelected({
+                        id: entry.id,
+                        conversation: await bridge.archiveConversation(
+                          entry.id,
+                        ),
+                      });
                     })
                   }
                 >
@@ -151,38 +164,71 @@ export default function ArchiveConversations({
         </>
       )}
       {selected && (
-        <article
-          className="archive-transcript"
-          aria-label="Archived transcript"
-        >
-          <div className="section-heading">
-            <h3>{selected.title}</h3>
-            <Button secondary onClick={() => setSelected(null)}>
-              Close transcript
-            </Button>
-          </div>
-          <p>
-            {PROVIDER_NAMES[selected.provider]}
-            {dateSuffix(selected.created_at)}
-          </p>
-          {selected.transcript_note && <p>{selected.transcript_note}</p>}
-          {selected.messages.length === 0 && !selected.transcript_note && (
-            <p>This conversation has no readable messages.</p>
-          )}
-          {selected.messages.map((message, index) => (
-            <section key={index}>
-              <h4>
-                {message.role === "user"
-                  ? "You"
-                  : PROVIDER_NAMES[selected.provider]}
-                {dateSuffix(message.created_at)}
-              </h4>
-              <p>{message.text}</p>
-            </section>
-          ))}
-        </article>
+        <ArchiveTranscript
+          conversation={selected.conversation}
+          busy={busy}
+          close={() => setSelected(null)}
+          remember={
+            onRemember &&
+            (() =>
+              onRemember({
+                snapshot_id: selected.id,
+                title: selected.conversation.title,
+                provider: selected.conversation.provider,
+              }))
+          }
+        />
       )}
     </section>
+  );
+}
+
+export function ArchiveTranscript({
+  conversation,
+  busy,
+  close,
+  remember,
+}: {
+  conversation: ArchiveConversation;
+  busy: string;
+  close: () => void;
+  remember?: () => void;
+}) {
+  return (
+    <article className="archive-transcript" aria-label="Archived transcript">
+      <div className="section-heading">
+        <h3>{conversation.title}</h3>
+      </div>
+      <div className="button-row">
+        {remember && (
+          <Button disabled={!!busy} onClick={remember}>
+            Save a memory from this chat
+          </Button>
+        )}
+        <Button secondary disabled={!!busy} onClick={close}>
+          Close transcript
+        </Button>
+      </div>
+      <p>
+        {PROVIDER_NAMES[conversation.provider]}
+        {dateSuffix(conversation.created_at)}
+      </p>
+      {conversation.transcript_note && <p>{conversation.transcript_note}</p>}
+      {conversation.messages.length === 0 && !conversation.transcript_note && (
+        <p>This conversation has no readable messages.</p>
+      )}
+      {conversation.messages.map((message, index) => (
+        <section key={index}>
+          <h4>
+            {message.role === "user"
+              ? "You"
+              : PROVIDER_NAMES[conversation.provider]}
+            {dateSuffix(message.created_at)}
+          </h4>
+          <p>{message.text}</p>
+        </section>
+      ))}
+    </article>
   );
 }
 

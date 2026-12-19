@@ -9,6 +9,9 @@ import type {
   ArchiveConversation,
   ConversationImportReport,
   ConversationProvider,
+  ArchiveMemoryPage,
+  ArchiveMemory,
+  MemoryDraft,
   Health,
   Model,
   Knowledge,
@@ -63,6 +66,14 @@ export const bridge = {
     call<ArchiveConversationPage>("list_archive_conversations", { page }),
   archiveConversation: (id: string) =>
     call<ArchiveConversation>("read_archive_conversation", { id }),
+  archiveMemories: (query: string, page: number) =>
+    call<ArchiveMemoryPage>("list_archive_memories", { query, page }),
+  archiveMemory: (id: string) =>
+    call<ArchiveMemory>("read_archive_memory", { id }),
+  saveArchiveMemory: (draft: MemoryDraft) =>
+    call<string>("save_archive_memory", { draft }),
+  deleteArchiveMemory: (id: string, expectedRevision: number) =>
+    call<void>("delete_archive_memory", { id, expectedRevision }),
   save: (settings: Config) => call<Config>("save_config", { settings }),
   health: () => call<Health>("health"),
   backend: (action: string) => call<string>("backend_action", { action }),
