@@ -53,6 +53,12 @@ The development build can publish reviewed passage copies to a separate
 MCP collection. Connected assistants can search those copies and send memory
 suggestions to an inbox for review. See [MCP setup and permissions](docs/MCP.md).
 
+## Private access from iPhone and iPad
+
+The development build can run archive chat in the background on your Mac.
+Open it in Safari over Tailscale to ask questions and follow citations to their
+source passages. See [Mac mini and Tailscale setup](docs/REMOTE-ACCESS.md).
+
 ## Stress-test your setup
 
 For developers with Node.js 22.12+, run these from the repository after the backend is ready and indexing has completed:

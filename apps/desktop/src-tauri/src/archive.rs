@@ -238,6 +238,11 @@ fn ambient_directory(path: &Path) -> Result<Dir> {
 }
 
 impl Location {
+    #[cfg(target_os = "macos")]
+    pub fn id(&self) -> Uuid {
+        self.id
+    }
+
     pub fn load(app_data: &Path) -> Result<Option<Self>> {
         let dir = ambient_directory(app_data)?;
         match read_json(&dir, LOCATION, 8192) {

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>Archive chat · HERMES</title>
+    <link rel="stylesheet" href="/remote.css">
+    <script src="/remote.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <header>HERMES</header>
+      <h1>Ask your archive</h1>
+      <form id="ask" autocomplete="off">
+        <label for="question">Question</label>
+        <textarea id="question" rows="3" maxlength="3000" required></textarea>
+        <div class="actions">
+          <button id="submit" type="submit">Ask Hermes</button>
+          <button id="stop" type="button" hidden>Stop</button>
+        </div>
+      </form>
+      <p id="status" role="status"></p>
+      <section id="result" aria-labelledby="answer-heading" hidden>
+        <h2 id="answer-heading">Answer</h2>
+        <div id="answer"></div>
+        <section id="evidence" aria-labelledby="sources-heading" hidden>
+          <h2 id="sources-heading">Sources</h2>
+          <p id="coverage"></p>
+          <ol id="sources"></ol>
+        </section>
+      </section>
+      <noscript>Enable JavaScript to ask your archive a question.</noscript>
+    </main>
+  </body>
+</html>

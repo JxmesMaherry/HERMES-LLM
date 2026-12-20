@@ -6,6 +6,8 @@ mod config;
 mod conversation_import;
 mod credentials;
 mod error;
+#[cfg(target_os = "macos")]
+pub mod remote;
 mod services;
 mod sync;
 

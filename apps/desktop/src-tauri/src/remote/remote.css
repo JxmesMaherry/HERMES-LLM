@@ -1,0 +1,144 @@
+:root {
+  color-scheme: light dark;
+  --background: #f4f6f0;
+  --panel: #fff;
+  --text: #18271f;
+  --muted: #4e6255;
+  --border: #a3b0a4;
+  --accent: #14533b;
+  --button-text: #fff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #15201a;
+    --panel: #1d2b23;
+    --text: #eef4ed;
+    --muted: #b5c9ba;
+    --border: #697f71;
+    --accent: #a9dfb9;
+    --button-text: #102219;
+  }
+}
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--text);
+  font: 1rem/1.55 system-ui, sans-serif;
+}
+
+main {
+  box-sizing: border-box;
+  max-width: 48rem;
+  margin-inline: auto;
+  padding: clamp(1.5rem, 6vw, 4rem) clamp(1rem, 5vw, 3rem);
+}
+
+header {
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.11em;
+  color: var(--accent);
+}
+
+h1 {
+  font-size: clamp(2rem, 6vw, 3rem);
+  line-height: 1.1;
+  margin-block: 0.65rem 1.6rem;
+}
+
+h2 {
+  font-size: 1.18rem;
+  margin-block: 0 0.65rem;
+}
+
+label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 0.35rem;
+}
+
+textarea, button {
+  box-sizing: border-box;
+  font: inherit;
+  border: 1px solid var(--border);
+  border-radius: 0.65rem;
+}
+
+textarea {
+  width: 100%;
+  padding: 0.7rem 0.85rem;
+  resize: vertical;
+  background: var(--panel);
+  color: var(--text);
+}
+
+.actions {
+  margin-top: 0.6rem;
+}
+
+button {
+  min-height: 2.75rem;
+  padding-inline: 1rem;
+  background: var(--accent);
+  color: var(--button-text);
+  font-weight: 650;
+  cursor: pointer;
+}
+
+#stop {
+  background: var(--panel);
+  color: var(--text);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+#status, #coverage, .location {
+  color: var(--muted);
+}
+
+#result {
+  padding: clamp(1rem, 4vw, 1.6rem);
+  border: 1px solid var(--border);
+  border-radius: 0.85rem;
+  background: var(--panel);
+}
+
+#answer, .excerpt {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+#evidence {
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+
+#sources {
+  padding-inline-start: 1.6rem;
+}
+
+#sources li {
+  padding-block: 0.5rem;
+  scroll-margin-block-start: 1rem;
+  overflow-wrap: anywhere;
+}
+
+#sources li:target {
+  outline: 2px solid var(--accent);
+  outline-offset: 0.25rem;
+  border-radius: 0.2rem;
+}
+
+.excerpt {
+  margin-block: 0.3rem;
+}
+
+a {
+  color: var(--accent);
+}

@@ -12,7 +12,11 @@ Docker administrators can inspect the container environment, including its secre
 
 Cloud model APIs, direct connections, community access, version checks, web search and telemetry are disabled in the supported Compose configuration. HERMES frontend cannot make arbitrary HTTP requests. Its Rust client bypasses environment proxies and refuses redirects. Remote Markdown images and clickable external links are not rendered.
 
-Explicit network actions are: opening official download pages; starting the backend, which may pull its official container; downloading a chosen Ollama model; and enabling Hugging Face embedding-model downloads. Those requests obtain software/model assets. Documents and prompts go only to loopback services. For strict offline use, cache the image and models first, disable embedding downloads and verify with outbound networking disconnected. Existing backend administrator configuration or an independently modified Docker/Ollama installation remains the operator’s responsibility.
+Explicit network actions in the desktop app include opening official download pages, pulling the backend container, downloading a chosen Ollama model, and enabling Hugging Face embedding-model downloads. Those requests obtain software/model assets. The desktop app sends documents and prompts only to loopback services. For strict offline use, cache the image and models first, disable embedding downloads and verify with outbound networking disconnected. Existing backend administrator configuration or an independently modified Docker/Ollama installation remains the operator’s responsibility.
+
+## Private Tailscale access
+
+The optional [remote archive service](REMOTE-ACCESS.md) runs as the archive owner’s Mac login user, listens only on `127.0.0.1:17741` and uses a dedicated Tailscale Serve HTTPS origin. It checks the Serve identity against the configured account, denies Funnel headers and requires the configured browser origin for question submission. It pins the selected archive ID and reopens the existing archive through the same read checks used by the desktop. Connected browsers receive answer text and citation excerpts. There is no route to edit the archive, download originals, use Open WebUI or connect MCP through this service. The Mac and connected devices are trusted endpoints. The owner’s encrypted SSD and its backup policy apply independently of remote access.
 
 ## File and deletion safety
 

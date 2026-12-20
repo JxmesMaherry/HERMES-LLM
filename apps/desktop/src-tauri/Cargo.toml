@@ -23,9 +23,12 @@ lopdf = { version = "0.48", default-features = false }
 rusqlite = { version = "0.44", default-features = false, features = ["bundled"] }
 zip = { version = "9.10", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 reqwest = { version = "0.12", default-features = false, features = ["json", "multipart", "stream", "rustls-tls"] }
-tokio = { version = "1", features = ["fs", "process", "sync", "time", "io-util", "macros"] }
+tokio = { version = "1", features = ["fs", "process", "sync", "time", "io-util", "macros", "net", "rt-multi-thread"] }
 tokio-util = "0.7"
 futures-util = "0.3"
+hyper = { version = "1", features = ["http1", "server"] }
+hyper-util = { version = "0.1", features = ["tokio"] }
+http-body-util = "0.1"
 sha2 = "0.10"
 walkdir = "2"
 cap-std = "3"
@@ -41,6 +44,7 @@ tempfile = "3"
 wiremock = "0.6"
 
 [target.'cfg(target_os = "macos")'.dependencies]
+plist = "1"
 objc2 = "0.6"
 objc2-foundation = { version = "0.3", default-features = false, features = ["NSArray", "NSData", "NSDictionary", "NSError", "NSGeometry", "NSString"] }
 objc2-pdf-kit = { version = "0.3", default-features = false, features = ["PDFDocument", "PDFPage", "objc2-app-kit"] }
