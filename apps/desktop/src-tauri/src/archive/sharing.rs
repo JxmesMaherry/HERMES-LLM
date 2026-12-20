@@ -52,6 +52,13 @@ pub struct SharingStatus {
     unreadable: usize,
 }
 
+#[cfg(target_os = "macos")]
+impl SharingStatus {
+    pub(super) fn has_unreadable_items(&self) -> bool {
+        self.unreadable > 0
+    }
+}
+
 struct Projection {
     published: Dir,
     inbox: Dir,

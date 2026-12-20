@@ -243,6 +243,28 @@ impl Location {
         self.id
     }
 
+    #[cfg(target_os = "macos")]
+    pub(crate) fn with_backup_source<T>(
+        &self,
+        backup: impl FnOnce(&Path) -> Result<T>,
+    ) -> Result<T> {
+        let _archive = Archive::open(self, Access::Read)?;
+        backup(&self.path)
+    }
+
+    #[cfg(target_os = "macos")]
+    pub(crate) fn verify_recovery(path: &Path, expected: Uuid) -> Result<usize> {
+        let archive = Self {
+            path: path.canonicalize()?,
+            id: expected,
+        };
+        let verification = archive.verify()?;
+        if verification.failed > 0 || archive.sharing(expected)?.has_unreadable_items() {
+            return Err(message("The restored archive failed its integrity checks."));
+        }
+        Ok(verification.checked)
+    }
+
     pub fn load(app_data: &Path) -> Result<Option<Self>> {
         let dir = ambient_directory(app_data)?;
         match read_json(&dir, LOCATION, 8192) {

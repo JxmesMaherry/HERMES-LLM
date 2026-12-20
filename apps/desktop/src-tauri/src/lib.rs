@@ -2,10 +2,14 @@ mod api;
 mod archive;
 mod archive_chat;
 mod archive_commands;
+#[cfg(target_os = "macos")]
+pub mod backup;
 mod config;
 mod conversation_import;
 mod credentials;
 mod error;
+#[cfg(target_os = "macos")]
+mod launch_agent;
 #[cfg(target_os = "macos")]
 pub mod remote;
 mod services;

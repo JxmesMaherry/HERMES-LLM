@@ -5,13 +5,13 @@ use crate::{
     archive_chat::{selected_archive, validate_local_model},
     config::atomic_write,
     error::{message, Result},
+    launch_agent::{app_data, LaunchAgent},
 };
 use serde::{Deserialize, Serialize};
 use std::{
     env, fs,
     io::{self, Read},
-    path::{Path, PathBuf},
-    process::Command,
+    path::Path,
 };
 use uuid::Uuid;
 
@@ -87,7 +87,7 @@ pub fn run_cli() -> bool {
 
 fn cli(mode: &str, args: &[String]) -> Result<()> {
     let home = env::home_dir().ok_or_else(|| message("Could not find your Mac home folder."))?;
-    let root = home.join("Library/Application Support/com.jxmesmaherry.hermesllm");
+    let root = app_data(&home);
     match (mode, args) {
         ("--remote-enable", [hostname, owner, model, options @ ..])
             if options.is_empty() || options == ["--semantic"] =>
@@ -95,7 +95,7 @@ fn cli(mode: &str, args: &[String]) -> Result<()> {
             enable(&home, &root, hostname, owner, model, !options.is_empty())
         }
         ("--remote-disable", []) => {
-            let agent = LaunchAgent::new(&home)?;
+            let agent = LaunchAgent::new(&home, LABEL)?;
             agent.stop()?;
             remove_if_present(&agent.path)?;
             remove_if_present(&root.join(CONFIG_FILE))?;
@@ -148,7 +148,7 @@ fn enable(
     };
     settings.validate()?;
     let origin = settings.origin();
-    let agent = LaunchAgent::new(home)?;
+    let agent = LaunchAgent::new(home, LABEL)?;
     let executable = env::current_exe()?;
     let launch = launch_plist(&executable)?;
     fs::create_dir_all(agent.path.parent().expect("launch agent directory"))?;
@@ -197,60 +197,6 @@ fn launch_plist(executable: &Path) -> Result<Vec<u8>> {
     )
     .map_err(|_| message("Could not create the background service configuration."))?;
     Ok(output)
-}
-
-struct LaunchAgent {
-    domain: String,
-    path: PathBuf,
-}
-
-impl LaunchAgent {
-    fn new(home: &Path) -> Result<Self> {
-        let result = Command::new("/usr/bin/id").arg("-u").output()?;
-        let uid = std::str::from_utf8(&result.stdout)
-            .unwrap_or_default()
-            .trim();
-        if !result.status.success() || uid.parse::<u32>().ok().filter(|id| *id > 0).is_none() {
-            return Err(message(
-                "Run remote setup as the logged-in Mac user, without sudo.",
-            ));
-        }
-        Ok(Self {
-            domain: format!("gui/{uid}"),
-            path: home
-                .join("Library/LaunchAgents")
-                .join(format!("{LABEL}.plist")),
-        })
-    }
-
-    fn stop(&self) -> Result<()> {
-        let service = format!("{}/{LABEL}", self.domain);
-        if Command::new("/bin/launchctl")
-            .args(["print", &service])
-            .output()?
-            .status
-            .success()
-            && !Command::new("/bin/launchctl")
-                .args(["bootout", &service])
-                .status()?
-                .success()
-        {
-            return Err(message("Could not stop the HERMES background service."));
-        }
-        Ok(())
-    }
-
-    fn start(&self) -> Result<()> {
-        if !Command::new("/bin/launchctl")
-            .args(["bootstrap", &self.domain])
-            .arg(&self.path)
-            .status()?
-            .success()
-        {
-            return Err(message("Could not load the HERMES background service. Run setup from the logged-in Mac desktop."));
-        }
-        Ok(())
-    }
 }
 
 fn remove_if_present(path: &Path) -> Result<()> {
