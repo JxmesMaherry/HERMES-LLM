@@ -143,5 +143,6 @@ integrity error.
 
 The existing Library search index, desktop chat history, Open WebUI data
 and sign-in credentials are separate. Archive search has its own in-memory
-index. Managed backups and cloud connectors are later phases.
+index. [Approved sharing over MCP](MCP.md) describes the separate shared copies
+and memory review inbox. Managed backups are a later phase.
 For current app data, follow [the existing backup guide](SECURITY.md#backup-and-restore).

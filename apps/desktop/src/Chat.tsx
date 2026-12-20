@@ -20,6 +20,7 @@ import type {
   Model,
   Message,
   StreamEvent,
+  SharingDraft,
 } from "./types";
 const EMBEDDING_MODEL = "nomic-embed-text:v1.5";
 
@@ -30,6 +31,7 @@ export default function Chat({
   ollamaOnline = connected,
   refreshModels,
   report,
+  onReviewSharing,
 }: {
   config: Config;
   models: Model[];
@@ -37,6 +39,7 @@ export default function Chat({
   ollamaOnline?: boolean;
   refreshModels?: () => Promise<void>;
   report: (error: string) => void;
+  onReviewSharing?: (draft: SharingDraft) => void;
 }) {
   const [history, setHistory] = useState<Conversation[]>([]);
   const [active, setActive] = useState<string | null>(null);
@@ -473,6 +476,21 @@ export default function Chat({
                             }
                           >
                             Open original document
+                          </Button>
+                        )}
+                        {onReviewSharing && (
+                          <Button
+                            secondary
+                            disabled={streaming}
+                            onClick={() =>
+                              onReviewSharing({
+                                archiveId: sourceView.source.archive_id,
+                                title: sourceView.view.title,
+                                text: sourceView.view.text,
+                              })
+                            }
+                          >
+                            Review passage for sharing
                           </Button>
                         )}
                         <Button secondary onClick={() => setSourceView(null)}>

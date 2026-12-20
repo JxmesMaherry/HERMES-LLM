@@ -204,3 +204,31 @@ export interface ArchiveMemoryPage {
   total: number;
   entries: { id: string; title: string; saved_at: number; revisions: number }[];
 }
+
+export interface SharingDraft {
+  archiveId: string;
+  title: string;
+  text: string;
+}
+
+export interface ApprovedPassage {
+  id: string;
+  title: string;
+  text: string;
+}
+
+export interface MemorySuggestion extends ApprovedPassage {
+  submitted_by: string;
+  submitted_at: number;
+  approved_source_ids: string[];
+}
+
+export interface SharingStatus {
+  directory: string | null;
+  approved: ApprovedPassage[];
+  suggestions: MemorySuggestion[];
+  unreadable: number;
+}
+
+export type SuggestionDecision =
+  { action: "accept"; title: string; text: string } | { action: "dismiss" };

@@ -29,6 +29,7 @@ import type {
   Page,
   SyncState,
 } from "./types";
+import type { SharingDraft } from "./types";
 export default function App() {
   const [vaultStatus, setVaultStatus] = useState<VaultStatus>({
     exists: false,
@@ -44,6 +45,7 @@ export default function App() {
   const [page, setPage] = useState<Page>("dashboard");
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
+  const [sharingDraft, setSharingDraft] = useState<SharingDraft | null>(null);
   const report = useCallback((text: string) => setError(text), []);
   const reloadSync = useCallback(
     async () => setSync(await bridge.lastSync()),
@@ -298,12 +300,23 @@ export default function App() {
                     health.ollama.state === "running"
                   }
                   report={report}
+                  onReviewSharing={(draft) => {
+                    setSharingDraft(draft);
+                    setPage("archive");
+                  }}
                 />
               </div>
               {page === "knowledge" && (
                 <Knowledge {...props} sync={sync} reloadSync={reloadSync} />
               )}
-              {page === "archive" && <Archive busy={busy} run={run} />}
+              {page === "archive" && (
+                <Archive
+                  busy={busy}
+                  run={run}
+                  sharingDraft={sharingDraft}
+                  clearSharingDraft={() => setSharingDraft(null)}
+                />
+              )}
               {page === "settings" && <Settings {...props} />}
             </>
           )}

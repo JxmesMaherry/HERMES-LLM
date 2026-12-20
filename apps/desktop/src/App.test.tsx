@@ -9,6 +9,7 @@ import {
 import App from "./App";
 import ArchiveConversations from "./ArchiveConversations";
 import ArchiveMemories from "./ArchiveMemories";
+import ArchiveSharing from "./ArchiveSharing";
 import PasswordDialog from "./PasswordDialog";
 import AccountRecovery from "./AccountRecovery";
 import Dashboard from "./Dashboard";
@@ -41,6 +42,13 @@ vi.mock("./bridge", async () => {
       askArchive: vi.fn(),
       archiveSource: vi.fn(),
       openArchiveOriginal: vi.fn(),
+      archiveSharing: vi.fn(async () => ({
+        directory: null,
+        approved: [],
+        suggestions: [],
+        unreadable: 0,
+      })),
+      approveArchivePassage: vi.fn(async () => {}),
       archiveStatus: vi.fn(async () => ({ state: "unconfigured" })),
       chooseArchive: vi.fn(),
       importArchiveFiles: vi.fn(),
@@ -552,4 +560,39 @@ it("uses semantic archive search without writing local history and opens a scann
     await screen.findByRole("region", { name: "Archive source passage" }),
   ).toBeVisible();
   expect(bridge.archiveSource).toHaveBeenCalledWith(source);
+});
+
+it("requires explicit consent after editing the exact shared copy", async () => {
+  render(
+    <ArchiveSharing
+      archiveId="fixture-archive"
+      sourceDraft={{
+        archiveId: "fixture-archive",
+        title: "Original title",
+        text: "A private part and a public date.",
+      }}
+      clearSource={vi.fn()}
+      onAccept={vi.fn()}
+      {...controls()}
+    />,
+  );
+  const approval = screen.getByRole("checkbox", {
+    name: /approve this exact title and text/,
+  });
+  const button = screen.getByRole("button", { name: "Approve and share copy" });
+  expect(button).toBeDisabled();
+  fireEvent.click(approval);
+  fireEvent.change(screen.getByLabelText("Shared text"), {
+    target: { value: "The public hearing is Friday." },
+  });
+  expect(button).toBeDisabled();
+  fireEvent.click(approval);
+  fireEvent.click(button);
+  await waitFor(() =>
+    expect(bridge.approveArchivePassage).toHaveBeenCalledWith(
+      "fixture-archive",
+      "Original title",
+      "The public hearing is Friday.",
+    ),
+  );
 });

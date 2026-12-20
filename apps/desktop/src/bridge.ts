@@ -14,6 +14,8 @@ import type {
   ArchiveSourceRef,
   ArchiveSourceView,
   MemoryDraft,
+  SharingStatus,
+  SuggestionDecision,
   Health,
   Model,
   Knowledge,
@@ -56,6 +58,19 @@ export const bridge = {
     }),
   config: () => call<Config>("get_config"),
   archiveStatus: () => call<ArchiveStatus>("archive_status"),
+  archiveSharing: (archiveId: string) =>
+    call<SharingStatus>("archive_sharing", { archiveId }),
+  prepareArchiveSharing: (archiveId: string) =>
+    call<void>("prepare_archive_sharing", { archiveId }),
+  approveArchivePassage: (archiveId: string, title: string, text: string) =>
+    call<void>("approve_archive_passage", { archiveId, title, text }),
+  revokeArchivePassage: (archiveId: string, id: string) =>
+    call<void>("revoke_archive_passage", { archiveId, id }),
+  resolveArchiveSuggestion: (
+    archiveId: string,
+    id: string,
+    decision: SuggestionDecision,
+  ) => call<void>("resolve_archive_suggestion", { archiveId, id, decision }),
   chooseArchive: (create: boolean) =>
     call<ArchiveStatus | null>("choose_archive", { create }),
   importArchiveFiles: () => call<ArchiveReport | null>("import_archive_files"),

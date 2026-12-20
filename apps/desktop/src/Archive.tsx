@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { FolderArchive } from "lucide-react";
 import ArchiveConversations from "./ArchiveConversations";
 import ArchiveMemories from "./ArchiveMemories";
+import ArchiveSharing from "./ArchiveSharing";
 import { bridge, errorText } from "./bridge";
 import { Button, Heading } from "./components";
 import type { Controls } from "./Setup";
@@ -10,12 +11,22 @@ import type {
   ArchiveStatus,
   ArchiveVerification,
   MemorySource,
+  SharingDraft,
 } from "./types";
 
-export default function Archive({ busy, run }: Pick<Controls, "busy" | "run">) {
+export default function Archive({
+  busy,
+  run,
+  sharingDraft,
+  clearSharingDraft,
+}: Pick<Controls, "busy" | "run"> & {
+  sharingDraft?: SharingDraft | null;
+  clearSharingDraft?: () => void;
+}) {
   const [status, setStatus] = useState<ArchiveStatus | null>(null);
   const [statusError, setStatusError] = useState("");
   const [memorySource, setMemorySource] = useState<MemorySource | null>(null);
+  const [memoryRefresh, setMemoryRefresh] = useState(0);
   const [report, setReport] = useState<ArchiveReport | null>(null);
   const [verification, setVerification] = useState<ArchiveVerification | null>(
     null,
@@ -48,6 +59,7 @@ export default function Archive({ busy, run }: Pick<Controls, "busy" | "run">) {
     if (selected) {
       setStatus(selected);
       setMemorySource(null);
+      clearSharingDraft?.();
       setStatusError("");
       setReport(null);
       setVerification(null);
@@ -185,8 +197,24 @@ export default function Archive({ busy, run }: Pick<Controls, "busy" | "run">) {
             busy={busy}
             run={run}
             pendingSource={memorySource}
+            refreshToken={memoryRefresh}
             clearSource={() => setMemorySource(null)}
             onChange={() => setVerification(null)}
+          />
+          <ArchiveSharing
+            archiveId={status.location.id}
+            sourceDraft={
+              sharingDraft?.archiveId === status.location.id
+                ? sharingDraft
+                : null
+            }
+            clearSource={() => clearSharingDraft?.()}
+            busy={busy}
+            run={run}
+            onAccept={() => {
+              setVerification(null);
+              setMemoryRefresh((value) => value + 1);
+            }}
           />
         </div>
       )}

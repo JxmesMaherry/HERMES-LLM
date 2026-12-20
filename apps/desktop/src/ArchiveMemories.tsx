@@ -17,10 +17,12 @@ export default function ArchiveMemories({
   busy,
   run,
   pendingSource,
+  refreshToken = 0,
   clearSource,
   onChange,
 }: Pick<Controls, "busy" | "run"> & {
   pendingSource: MemorySource | null;
+  refreshToken?: number;
   clearSource: () => void;
   onChange: () => void;
 }) {
@@ -40,7 +42,12 @@ export default function ArchiveMemories({
     let active = true;
     void bridge.archiveMemories("", 0).then(
       (value) => {
-        if (active) setResults(value);
+        if (active) {
+          setResults(value);
+          setQuery("");
+          setSearch("");
+          setPage(0);
+        }
       },
       (error: unknown) => {
         if (active) setError(errorText(error));
@@ -49,7 +56,7 @@ export default function ArchiveMemories({
     return () => {
       active = false;
     };
-  }, []);
+  }, [refreshToken]);
 
   async function loadResults(nextQuery: string, nextPage: number) {
     setResults(await bridge.archiveMemories(nextQuery, nextPage));

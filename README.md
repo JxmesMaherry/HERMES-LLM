@@ -47,6 +47,12 @@ to another Mac. In **Chat**, **Use SSD archive** searches these sources
 and links answers to the retrieved passages. See
 [setup, archive search and migration](docs/PORTABLE-ARCHIVE.md).
 
+## Approved archive sharing
+
+The development build can publish reviewed passage copies to a separate
+MCP collection. Connected assistants can search those copies and send memory
+suggestions to an inbox for review. See [MCP setup and permissions](docs/MCP.md).
+
 ## Stress-test your setup
 
 For developers with Node.js 22.12+, run these from the repository after the backend is ready and indexing has completed:
