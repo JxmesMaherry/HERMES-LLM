@@ -8,12 +8,44 @@ use crate::{
 };
 use futures_util::StreamExt;
 use serde_json::{json, Value};
-use std::time::Duration;
+use std::{
+    sync::{Arc, Mutex},
+    time::Duration,
+};
 use tauri::{ipc::Channel, State};
 use tokio_util::sync::CancellationToken;
 
 const OLLAMA: &str = "http://127.0.0.1:11434";
 const MAX_QUESTION_BYTES: usize = 3_000;
+
+pub(crate) struct Question {
+    pub model: String,
+    pub text: String,
+    pub semantic: bool,
+}
+
+impl Question {
+    pub fn new(model: String, text: String, semantic: bool) -> Result<Self> {
+        if text.trim().is_empty() || text.len() > MAX_QUESTION_BYTES {
+            return Err(message("Enter an archive question of up to 3,000 bytes."));
+        }
+        validate_local_model(&model)?;
+        Ok(Self {
+            model,
+            text,
+            semantic,
+        })
+    }
+}
+
+pub(crate) fn validate_local_model(model: &str) -> Result<()> {
+    if !local_model_name(model) {
+        return Err(message(
+            "Choose an installed local Ollama model for archive questions.",
+        ));
+    }
+    Ok(())
+}
 
 #[tauri::command]
 pub async fn ask_archive(
@@ -25,14 +57,7 @@ pub async fn ask_archive(
     events: Channel<Value>,
 ) -> Result<()> {
     config::validate_id(&request_id)?;
-    if question.trim().is_empty() || question.len() > MAX_QUESTION_BYTES {
-        return Err(message("Enter an archive question of up to 3,000 bytes."));
-    }
-    if !local_model_name(&model) {
-        return Err(message(
-            "Choose an installed local Ollama model for archive questions.",
-        ));
-    }
+    let question = Question::new(model, question, semantic)?;
     let cancel = CancellationToken::new();
     {
         let mut chats = state.chats.lock().expect("chat lock");
@@ -41,25 +66,46 @@ pub async fn ask_archive(
         }
         chats.insert(request_id.clone(), cancel.clone());
     }
-    let result = answer(&state, &model, question, semantic, &events, &cancel).await;
+    let result = async {
+        let root = state.root.clone();
+        let location = tokio::task::spawn_blocking(move || selected_archive(&root))
+            .await
+            .map_err(|_| message("Archive search was interrupted."))??;
+        answer(
+            &state.client,
+            state.archive_index.clone(),
+            location,
+            question,
+            move |event| {
+                events
+                    .send(event)
+                    .map_err(|_| message("Chat window closed."))
+            },
+            &cancel,
+        )
+        .await
+    }
+    .await;
     state.chats.lock().expect("chat lock").remove(&request_id);
     result
 }
 
-async fn answer(
-    state: &AppState,
-    model: &str,
-    question: String,
-    semantic: bool,
-    events: &Channel<Value>,
+pub(crate) async fn answer(
+    client: &reqwest::Client,
+    cache: Arc<Mutex<ArchiveIndex>>,
+    location: Location,
+    question: Question,
+    send: impl Fn(Value) -> Result<()> + Clone + Send + 'static,
     cancel: &CancellationToken,
 ) -> Result<()> {
-    send(
-        events,
-        json!({"archive_progress":"Reading archive and recognizing scanned pages…"}),
-    )?;
+    let Question {
+        model,
+        text,
+        semantic,
+    } = question;
+    send(json!({"archive_progress":"Reading archive and recognizing scanned pages…"}))?;
     let ollama = LocalOllama {
-        client: &state.client,
+        client,
         base: OLLAMA,
     };
     let identity = if semantic {
@@ -67,22 +113,19 @@ async fn answer(
     } else {
         None
     };
-    let app_data = state.root.clone();
-    let cache = state.archive_index.clone();
     let search_cancel = cancel.clone();
-    let query = question.clone();
+    let query = text.clone();
     let runtime = tokio::runtime::Handle::current();
-    let client = state.client.clone();
-    let channel = events.clone();
+    let client = client.clone();
+    let progress = send.clone();
     let search = tokio::task::spawn_blocking(move || {
-        let location = selected_archive(&app_data)?;
         let mut index: std::sync::MutexGuard<'_, ArchiveIndex> = cache.lock().expect("archive index lock");
         let mut embedded = 0;
         let mut embed = |texts: &[String]| {
             if search_cancel.is_cancelled() { return Err(message("Response cancelled.")); }
             if texts.first().is_some_and(|input| input.starts_with("search_document:")) {
                 embedded += texts.len();
-                send(&channel, json!({"archive_progress":format!("Building semantic search · {embedded} passages…")}))?;
+                progress(json!({"archive_progress":format!("Building semantic search · {embedded} passages…")}))?;
             }
             runtime.block_on(LocalOllama { client: &client, base: OLLAMA }.embed(texts, &search_cancel))
         };
@@ -92,28 +135,25 @@ async fn answer(
         search.semantic_unavailable |= missing_embedding_model;
         Ok::<_, crate::error::Error>(search)
     }).await.map_err(|_| message("Archive search was interrupted."))??;
-    send(
-        events,
-        json!({
-            "archive_sources":search.citations,
-            "archive_incomplete":search.incomplete_items,
-            "archive_semantic_passages":search.semantic_passages,
-            "archive_total_passages":search.total_passages,
-            "archive_semantic_unavailable":search.semantic_unavailable,
-            "archive_progress":"Preparing answer…"
-        }),
-    )?;
+    send(json!({
+        "archive_sources":search.citations,
+        "archive_incomplete":search.incomplete_items,
+        "archive_semantic_passages":search.semantic_passages,
+        "archive_total_passages":search.total_passages,
+        "archive_semantic_unavailable":search.semantic_unavailable,
+        "archive_progress":"Preparing answer…"
+    }))?;
     if search.citations.is_empty() {
-        return send(events, delta(
+        return send(delta(
             "I couldn’t find a relevant passage in the searchable archive. Try a case name, a document title or a phrase you remember.",
         ));
     }
-    ollama.check_model(model, cancel).await?;
+    ollama.check_model(&model, cancel).await?;
     ollama
         .generate(
-            chat_body(model, &question, &search.citations),
+            chat_body(&model, &text, &search.citations),
             cancel,
-            |text| send(events, delta(text)),
+            |text| send(delta(text)),
         )
         .await
 }
@@ -301,13 +341,7 @@ fn delta(text: &str) -> Value {
     json!({"choices":[{"delta":{"content":text}}]})
 }
 
-fn send(events: &Channel<Value>, value: Value) -> Result<()> {
-    events
-        .send(value)
-        .map_err(|_| message("Chat window closed."))
-}
-
-fn selected_archive(root: &std::path::Path) -> Result<Location> {
+pub(crate) fn selected_archive(root: &std::path::Path) -> Result<Location> {
     Location::load(root)?
         .ok_or_else(|| message("Create or open an SSD archive before asking an archive question."))
 }
