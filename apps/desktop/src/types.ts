@@ -92,6 +92,10 @@ export interface ArchiveSourceView {
 export interface StreamEvent {
   archive_sources?: ArchiveCitation[];
   archive_incomplete?: number;
+  archive_progress?: string;
+  archive_semantic_passages?: number | null;
+  archive_total_passages?: number;
+  archive_semantic_unavailable?: boolean;
   choices?: { delta?: { content?: string } }[];
   sources?: { source?: { name?: string }; metadata?: { name?: string }[] }[];
   error?: unknown;

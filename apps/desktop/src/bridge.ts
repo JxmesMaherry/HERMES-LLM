@@ -148,11 +148,18 @@ export const bridge = {
     requestId: string,
     model: string,
     question: string,
+    semantic: boolean,
     update: (event: StreamEvent) => void,
   ) => {
     const events = new Channel<StreamEvent>();
     events.onmessage = update;
-    return call<void>("ask_archive", { requestId, model, question, events });
+    return call<void>("ask_archive", {
+      requestId,
+      model,
+      question,
+      semantic,
+      events,
+    });
   },
   archiveSource: (source: ArchiveSourceRef) =>
     call<ArchiveSourceView>("read_archive_source", { source }),

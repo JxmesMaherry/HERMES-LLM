@@ -482,7 +482,7 @@ it("saves an explicit memory linked to its imported snapshot", async () => {
   ).toBeVisible();
 });
 
-it("answers from the SSD archive without writing local chat history and opens citations", async () => {
+it("uses semantic archive search without writing local history and opens a scanned page citation", async () => {
   const source = {
     archive_id: "archive",
     id: "pdf-id",
@@ -492,13 +492,13 @@ it("answers from the SSD archive without writing local chat history and opens ci
   };
   vi.mocked(bridge.saveHistory).mockClear();
   vi.mocked(bridge.askArchive).mockImplementation(
-    async (_id, _model, _question, update) => {
+    async (_id, _model, _question, _semantic, update) => {
       update({
         archive_sources: [
           {
             source,
             title: "Ruling.pdf",
-            location: "Page 2",
+            location: "Page 2 · OCR",
             excerpt: "The hearing starts Friday.",
           },
         ],
@@ -510,14 +510,17 @@ it("answers from the SSD archive without writing local chat history and opens ci
   );
   vi.mocked(bridge.archiveSource).mockResolvedValue({
     title: "Ruling.pdf",
-    location: "Page 2",
+    location: "Page 2 · OCR",
     text: "The hearing starts Friday.",
     can_open_original: true,
   });
   render(
     <Chat
       config={config}
-      models={[{ name: config.model, size: 1 }]}
+      models={[
+        { name: config.model, size: 1 },
+        { name: "nomic-embed-text:v1.5", size: 1 },
+      ]}
       connected={false}
       ollamaOnline
       report={vi.fn()}
@@ -532,8 +535,18 @@ it("answers from the SSD archive without writing local chat history and opens ci
     await screen.findByText("The hearing starts Friday [1]."),
   ).toBeVisible();
   expect(bridge.saveHistory).not.toHaveBeenCalled();
+  expect(bridge.askArchive).toHaveBeenCalledWith(
+    expect.any(String),
+    config.model,
+    "When is the hearing?",
+    true,
+    expect.any(Function),
+  );
+  expect(
+    screen.queryByRole("option", { name: "nomic-embed-text:v1.5" }),
+  ).toBeNull();
   fireEvent.click(
-    screen.getByRole("button", { name: "[1] Ruling.pdf · Page 2" }),
+    screen.getByRole("button", { name: "[1] Ruling.pdf · Page 2 · OCR" }),
   );
   expect(
     await screen.findByRole("region", { name: "Archive source passage" }),

@@ -21,17 +21,21 @@ import type {
   Message,
   StreamEvent,
 } from "./types";
+const EMBEDDING_MODEL = "nomic-embed-text:v1.5";
+
 export default function Chat({
   config,
   models,
   connected,
   ollamaOnline = connected,
+  refreshModels,
   report,
 }: {
   config: Config;
   models: Model[];
   connected: boolean;
   ollamaOnline?: boolean;
+  refreshModels?: () => Promise<void>;
   report: (error: string) => void;
 }) {
   const [history, setHistory] = useState<Conversation[]>([]);
@@ -43,12 +47,23 @@ export default function Chat({
   const [useKnowledge, setUseKnowledge] = useState(false);
   const [sources, setSources] = useState<string[]>([]);
   const [useArchive, setUseArchive] = useState(false);
+  const [archiveProgress, setArchiveProgress] = useState("");
+  const [installingSearch, setInstallingSearch] = useState(false);
+  const [searchInstalled, setSearchInstalled] = useState(false);
+  const hasSemantic =
+    searchInstalled || models.some((item) => item.name === EMBEDDING_MODEL);
+  const chatModels = models.filter(
+    (item) => !item.name.startsWith("nomic-embed-text:"),
+  );
   const [archiveResults, setArchiveResults] = useState<
     Record<
       number,
       {
         citations: ArchiveCitation[];
         incomplete: number;
+        semanticPassages: number | null;
+        totalPassages: number;
+        semanticUnavailable: boolean;
       }
     >
   >({});
@@ -83,11 +98,12 @@ export default function Chat({
       !input.trim() ||
       streaming ||
       sourceBusy ||
+      installingSearch ||
       !canChat ||
       (!useArchive && !loaded.current)
     )
       return;
-    if (!models.some((candidate) => candidate.name === model)) return;
+    if (!chatModels.some((candidate) => candidate.name === model)) return;
     const id = active ?? crypto.randomUUID();
     const prompt = input.trim();
     if (useArchive && new TextEncoder().encode(prompt).length > 3000) {
@@ -100,6 +116,7 @@ export default function Chat({
     setInput("");
     setMessages([...next, { role: "assistant", content: "" }]);
     setStreaming(true);
+    setArchiveProgress("");
     setSources([]);
     setSourceView(null);
     const requestId = crypto.randomUUID();
@@ -117,6 +134,7 @@ export default function Chat({
         ...history.filter((c) => c.id !== id),
       ]);
     const update = (event: StreamEvent) => {
+      if (event.archive_progress) setArchiveProgress(event.archive_progress);
       const text = event.choices?.[0]?.delta?.content;
       if (text) {
         answer += text;
@@ -137,6 +155,9 @@ export default function Chat({
           [assistantIndex]: {
             citations,
             incomplete: event.archive_incomplete ?? 0,
+            semanticPassages: event.archive_semantic_passages ?? null,
+            totalPassages: event.archive_total_passages ?? 0,
+            semanticUnavailable: event.archive_semantic_unavailable ?? false,
           },
         }));
       }
@@ -144,7 +165,7 @@ export default function Chat({
     try {
       // Archive passages and the answers that quote them stay in this session.
       if (useArchive) {
-        await bridge.askArchive(requestId, model, prompt, update);
+        await bridge.askArchive(requestId, model, prompt, hasSemantic, update);
       } else {
         await saveTurn(next);
         await bridge.chat(requestId, model, next, useKnowledge, update);
@@ -175,6 +196,7 @@ export default function Chat({
       }
       setMessages(completed);
       setStreaming(false);
+      setArchiveProgress("");
       request.current = null;
     }
   }
@@ -187,6 +209,19 @@ export default function Chat({
     setSourceView(null);
     setInput("");
     setModel(config.model);
+  }
+
+  async function installSemanticSearch() {
+    setInstallingSearch(true);
+    try {
+      await bridge.pull(EMBEDDING_MODEL, () => {});
+      setSearchInstalled(true);
+      await refreshModels?.();
+    } catch (error) {
+      report(errorText(error));
+    } finally {
+      setInstallingSearch(false);
+    }
   }
 
   async function viewSource(citation: ArchiveCitation, turn: number) {
@@ -261,14 +296,14 @@ export default function Chat({
             <span className="eyebrow">PRIVATE CONVERSATION</span>
             <select
               aria-label="Chat model"
-              value={models.some((m) => m.name === model) ? model : ""}
+              value={chatModels.some((m) => m.name === model) ? model : ""}
               disabled={streaming}
               onChange={(e) => setModel(e.target.value)}
             >
               <option value="" disabled>
                 Select an installed model
               </option>
-              {models.map((m) => (
+              {chatModels.map((m) => (
                 <option key={m.name}>{m.name}</option>
               ))}
             </select>
@@ -301,6 +336,17 @@ export default function Chat({
               />
               Use SSD archive
             </label>
+            {useArchive && !hasSemantic && (
+              <Button
+                secondary
+                disabled={!ollamaOnline || streaming || installingSearch}
+                onClick={() => void installSemanticSearch()}
+              >
+                {installingSearch
+                  ? "Downloading search model…"
+                  : "Enable semantic search"}
+              </Button>
+            )}
           </div>
         </header>
         <div className="messages">
@@ -358,7 +404,8 @@ export default function Chat({
                     ),
                   }}
                 >
-                  {m.content || (streaming ? "Thinking…" : "")}
+                  {m.content ||
+                    (streaming ? archiveProgress || "Thinking…" : "")}
                 </ReactMarkdown>
               </div>
               {m.role === "assistant" && archiveResults[i] && (
@@ -383,6 +430,22 @@ export default function Chat({
                       </ol>
                     </>
                   )}
+                  {archiveResults[i].semanticUnavailable && (
+                    <p role="status">
+                      Semantic search was unavailable. This answer used keyword
+                      matches.
+                    </p>
+                  )}
+                  {archiveResults[i].semanticPassages !== null &&
+                    archiveResults[i].semanticPassages <
+                      archiveResults[i].totalPassages && (
+                      <p role="status">
+                        Semantic search covered{" "}
+                        {archiveResults[i].semanticPassages.toLocaleString()} of{" "}
+                        {archiveResults[i].totalPassages.toLocaleString()}{" "}
+                        indexed passages. Keyword search covered the full index.
+                      </p>
+                    )}
                   {archiveResults[i].incomplete > 0 && (
                     <p role="status">
                       {archiveResults[i].incomplete} archive items were only
@@ -465,7 +528,9 @@ export default function Chat({
               <i className="local-dot" />
               Local inference
               {useArchive
-                ? " · SSD archive search"
+                ? hasSemantic
+                  ? " · Hybrid archive search"
+                  : " · Keyword archive search"
                 : useKnowledge
                   ? " · Knowledge retrieval enabled"
                   : ""}
@@ -491,8 +556,9 @@ export default function Chat({
                 disabled={
                   !canChat ||
                   sourceBusy ||
+                  installingSearch ||
                   !input.trim() ||
-                  !models.some((m) => m.name === model)
+                  !chatModels.some((m) => m.name === model)
                 }
               >
                 <ArrowUp size={19} />

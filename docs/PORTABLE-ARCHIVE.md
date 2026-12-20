@@ -70,28 +70,36 @@ them and are available in the Archive screen.
 
 1. Open your SSD archive and import the material you want to search. Start
    Ollama and select an installed local model in **Chat**.
-2. Turn on **Use SSD archive** and ask a question. Include a case name,
-   phrase or other term likely to appear in the archive. The first question
-   builds an in-memory full-text index. Later questions reuse it and pick
-   up added, edited or deleted archive records.
-3. An answer links numbered sources below its text. Select a number to
-   read a passage from the cited PDF page, transcript message or memory
-   revision. For documents, **Open original document** opens the archived
-   copy in the Mac's default viewer.
+2. Turn on **Use SSD archive**. Choose **Enable semantic search** to
+   download the local embedding model once. Keyword search is available
+   immediately while the model is absent.
+   [Ollama model details](https://ollama.com/library/nomic-embed-text:v1.5)
+3. Ask a question. Semantic search can find wording such as “the hearing
+   was postponed” when you ask “was the proceeding deferred?” Keyword
+   matches still help with names, case numbers and exact phrases.
+4. Select a numbered source below the answer to read the passage from the
+   cited PDF page, transcript message or memory revision. **Page N · OCR**
+   identifies text recognized from a scan. **Open original document** opens
+   the archived copy in the Mac's default viewer.
 
-This mode searches locally and sends relevant passages to a verified
-local Ollama model on the Mac. It works independently of Open WebUI.
-Questions, answers, citations and the search index stay in the running
-HERMES session. Ask each question with enough detail to stand on its own.
-Use a case name or phrase to narrow a broad query. A citation identifies
-a retrieved passage. Check that the passage actually supports the answer.
+HERMES uses Apple's local OCR for image-only PDF pages and for scans with a
+short embedded header. It keeps PDF page numbers and preserves the original
+files. Check recognized names, dates and figures against the scan.
+[Apple Vision text recognition](https://developer.apple.com/documentation/vision/recognizing-text-in-images)
 
-Text PDFs, Unicode text files, Markdown, readable chat messages and current
-memory revisions are searchable. Image-only pages need OCR before import.
-The UI reports skipped or partially searchable items. The preview indexes
-up to 128 MiB of passage text and titles per archive session, up to 4 MiB
-per item and the first 2,500 pages per PDF. A question supplies up to six
-retrieved passages to the model.
+The first question builds the index and runs any needed OCR. Initial OCR
+and embedding can take longer on a large archive. HERMES reuses the
+in-memory index and embedding cache for later questions, and updates the
+index after archive changes. If the embedding model is unavailable, HERMES
+reports that the answer used keyword search. OCR and keyword search work
+with the standard local chat model.
+
+This preview indexes up to 128 MiB of passage text and titles per session,
+up to 4 MiB per item and the first 2,500 pages per PDF. Semantic search
+covers up to 4,096 passages per session. Keyword search covers the full
+index, and HERMES shows partial coverage. Each answer receives at most six
+passages. The index, questions, answers and citations stay in the running
+HERMES session. Write each question so it can stand on its own.
 
 ## Move the archive or restore a copy
 

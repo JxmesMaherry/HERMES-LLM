@@ -291,6 +291,7 @@ export default function App() {
                   config={props.config}
                   models={models}
                   ollamaOnline={health?.ollama.state === "running"}
+                  refreshModels={refresh}
                   connected={
                     !!health?.authenticated &&
                     health.backend.state === "running" &&
