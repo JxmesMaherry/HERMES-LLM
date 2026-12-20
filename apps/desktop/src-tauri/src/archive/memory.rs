@@ -256,6 +256,24 @@ impl Store {
     }
 }
 
+pub(super) fn accept_suggestion(
+    archive: &Archive,
+    id: Uuid,
+    title: String,
+    text: String,
+) -> Result<()> {
+    let mut store = Store::open(archive)?;
+    if store.memories.iter().any(|memory| memory.id == id) {
+        return Ok(());
+    }
+    store.memories.push(Memory {
+        id,
+        source: None,
+        revisions: vec![Revision::new(title, text)?],
+    });
+    store.save(archive)
+}
+
 pub(super) fn verify(archive: &Archive, result: &mut Verification) -> Result<()> {
     match archive.dir.symlink_metadata(FILE) {
         Ok(_) => {

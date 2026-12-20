@@ -523,6 +523,11 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             get_config,
             archive_commands::archive_status,
+            archive_commands::archive_sharing,
+            archive_commands::prepare_archive_sharing,
+            archive_commands::approve_archive_passage,
+            archive_commands::revoke_archive_passage,
+            archive_commands::resolve_archive_suggestion,
             archive_chat::ask_archive,
             archive_chat::read_archive_source,
             archive_chat::open_archive_original,

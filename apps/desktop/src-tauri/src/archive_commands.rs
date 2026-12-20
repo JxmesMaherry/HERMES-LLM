@@ -249,3 +249,57 @@ pub async fn delete_archive_memory(
     })
     .await
 }
+
+#[tauri::command]
+pub async fn archive_sharing(
+    state: State<'_, AppState>,
+    archive_id: uuid::Uuid,
+) -> Result<crate::archive::SharingStatus> {
+    with_open_archive(&state, move |location| location.sharing(archive_id)).await
+}
+
+#[tauri::command]
+pub async fn prepare_archive_sharing(
+    state: State<'_, AppState>,
+    archive_id: uuid::Uuid,
+) -> Result<()> {
+    with_open_archive(&state, move |location| location.prepare_sharing(archive_id)).await
+}
+
+#[tauri::command]
+pub async fn approve_archive_passage(
+    state: State<'_, AppState>,
+    archive_id: uuid::Uuid,
+    title: String,
+    text: String,
+) -> Result<()> {
+    with_open_archive(&state, move |location| {
+        location.approve_passage(archive_id, title, text)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn revoke_archive_passage(
+    state: State<'_, AppState>,
+    archive_id: uuid::Uuid,
+    id: uuid::Uuid,
+) -> Result<()> {
+    with_open_archive(&state, move |location| {
+        location.revoke_passage(archive_id, id)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn resolve_archive_suggestion(
+    state: State<'_, AppState>,
+    archive_id: uuid::Uuid,
+    id: uuid::Uuid,
+    decision: crate::archive::SuggestionDecision,
+) -> Result<()> {
+    with_open_archive(&state, move |location| {
+        location.resolve_suggestion(archive_id, id, decision)
+    })
+    .await
+}

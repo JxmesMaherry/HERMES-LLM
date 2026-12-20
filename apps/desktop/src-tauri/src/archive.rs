@@ -3,11 +3,13 @@ mod memory;
 mod ocr;
 mod search;
 mod semantic;
+mod sharing;
 
 pub use conversations::{ConversationPage, ConversationReport};
 pub use memory::{Memory, MemoryDraft, MemoryPage};
 pub use search::{ArchiveIndex, Citation, SourceRef, SourceView};
 pub use semantic::{SemanticRequest, MODEL as EMBEDDING_MODEL};
+pub use sharing::{SharingStatus, SuggestionDecision};
 
 use crate::{
     error::{message, Result},
