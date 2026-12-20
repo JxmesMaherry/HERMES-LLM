@@ -47,6 +47,8 @@ to another Mac. In **Chat**, **Use SSD archive** searches these sources
 and links answers to the retrieved passages. See
 [setup, archive search and migration](docs/PORTABLE-ARCHIVE.md).
 
+For drive failure recovery, set up [automatic encrypted backups on a second drive](docs/BACKUPS.md).
+
 ## Approved archive sharing
 
 The development build can publish reviewed passage copies to a separate

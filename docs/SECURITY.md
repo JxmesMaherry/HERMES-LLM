@@ -32,6 +32,8 @@ HERMES does not log prompts, documents, passwords or tokens. Open WebUI/Ollama h
 
 ## Backup and restore
 
+For the portable SSD archive, follow [automatic encrypted backups and replacement Mac recovery](BACKUPS.md). The following steps cover desktop app data and its separate Open WebUI backend.
+
 1. Stop the backend in Settings or run `./scripts/stop.sh`.
 2. Copy `~/Library/Application Support/com.jxmesmaherry.hermesllm/` to a private backup location.
 3. Back up the named volume using Docker Desktop’s volume export, or an explicitly chosen backup container. Do not run prune or delete volume commands. Backup archives contain private documents and chat data.

@@ -103,6 +103,8 @@ HERMES session. Write each question so it can stand on its own.
 
 ## Move the archive or restore a copy
 
+For scheduled snapshots and recovery after a drive failure, see [automatic encrypted SSD backups](BACKUPS.md). To move the working drive:
+
 1. Wait for archive operations to finish, quit HERMES and make a separate
    encrypted backup of the entire `HERMES` folder, including hidden files.
    Eject the drive through Finder.
@@ -143,6 +145,5 @@ integrity error.
 
 The existing Library search index, desktop chat history, Open WebUI data
 and sign-in credentials are separate. Archive search has its own in-memory
-index. [Approved sharing over MCP](MCP.md) describes the separate shared copies
-and memory review inbox. Managed backups are a later phase.
+index. [Approved sharing over MCP](MCP.md) describes the shared copies and memory review inbox stored inside the SSD archive.
 For current app data, follow [the existing backup guide](SECURITY.md#backup-and-restore).
