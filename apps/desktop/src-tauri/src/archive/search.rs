@@ -1,4 +1,5 @@
-use super::{conversations, memory, Access, Archive, Entry, Location, ORIGINALS};
+use super::semantic::{Embeddings, Passage, SemanticRequest, MAX_PASSAGES};
+use super::{conversations, memory, ocr::OcrPdf, Access, Archive, Entry, Location, ORIGINALS};
 use crate::{
     conversation_import::Role,
     error::{message, Result},
@@ -58,6 +59,9 @@ pub struct SourceView {
 pub struct SearchResult {
     pub citations: Vec<Citation>,
     pub incomplete_items: usize,
+    pub semantic_passages: Option<usize>,
+    pub total_passages: usize,
+    pub semantic_unavailable: bool,
 }
 
 #[derive(Default)]
@@ -67,6 +71,7 @@ struct Index {
     location: Location,
     db: Connection,
     indexed: HashMap<String, Indexed>,
+    embeddings: Embeddings,
 }
 
 #[derive(Clone)]
@@ -129,9 +134,10 @@ impl Asset<'_> {
         }
     }
 
-    fn label(&self, part: usize, chunk: usize) -> String {
+    fn label(&self, part: usize, chunk: usize, ocr: bool) -> String {
         match self {
-            Self::Document(entry) if is_pdf(entry) => format!("Page {}", part),
+            Self::Document(entry) if ocr && is_pdf(entry) => format!("Page {part} · OCR"),
+            Self::Document(entry) if is_pdf(entry) => format!("Page {part}"),
             Self::Document(_) => format!("Passage {}", chunk + 1),
             Self::Conversation(..) => format!("Imported chat · message {}", part),
             Self::Memory(_) => format!("Saved memory · version {}", part),
@@ -142,18 +148,18 @@ impl Asset<'_> {
         &self,
         archive: &Archive,
         cancel: &CancellationToken,
-        mut emit: impl FnMut(usize, &str) -> Result<bool>,
+        mut emit: impl FnMut(usize, &str, bool) -> Result<bool>,
     ) -> Result<bool> {
         match self {
             Self::Document(entry) if is_pdf(entry) => {
-                let pdf = pdf(archive, entry)?;
-                let pages = pdf.get_pages();
-                let mut complete = pages.len() <= MAX_PDF_PAGES;
-                for (page, _) in pages.into_iter().take(MAX_PDF_PAGES) {
+                let mut pdf = PdfText::open(archive, entry)?;
+                let pages = pdf.pages();
+                let mut complete = pages <= MAX_PDF_PAGES;
+                for page in 1..=pages.min(MAX_PDF_PAGES) {
                     check_cancel(cancel)?;
-                    match pdf_page(&pdf, page) {
-                        Ok(text) if !text.trim().is_empty() => {
-                            if !emit(page as usize, &text)? {
+                    match pdf.page(page) {
+                        Ok((text, ocr)) if !text.trim().is_empty() => {
+                            if !emit(page, &text, ocr)? {
                                 return Ok(false);
                             }
                         }
@@ -162,7 +168,7 @@ impl Asset<'_> {
                 }
                 Ok(complete)
             }
-            Self::Document(entry) => emit(0, &text_document(archive, entry)?),
+            Self::Document(entry) => emit(0, &text_document(archive, entry)?, false),
             Self::Conversation(store, entry) => {
                 let conversation = store.read_conversation(entry)?;
                 for (index, message) in conversation.messages.iter().enumerate() {
@@ -174,13 +180,13 @@ impl Asset<'_> {
                         Role::User => "User",
                         Role::Assistant => "Assistant",
                     };
-                    if !emit(index + 1, &format!("{role}: {}", message.text))? {
+                    if !emit(index + 1, &format!("{role}: {}", message.text), false)? {
                         return Ok(false);
                     }
                 }
                 Ok(conversation.transcript_note.is_none())
             }
-            Self::Memory(note) => emit(note.revisions.len(), &note.latest().text),
+            Self::Memory(note) => emit(note.revisions.len(), &note.latest().text, false),
         }
     }
 
@@ -192,16 +198,17 @@ impl Asset<'_> {
         }
     }
 
-    fn read_part(&self, archive: &Archive, part: usize) -> Result<(String, String)> {
+    fn read_part(&self, archive: &Archive, part: usize) -> Result<(String, String, bool)> {
         match self {
             Self::Document(entry) if is_pdf(entry) => {
-                let page = u32::try_from(part).map_err(|_| message("Invalid PDF page."))?;
-                let document = pdf(archive, entry)?;
-                Ok((entry.filename.clone(), pdf_page(&document, page)?))
+                let (text, ocr) = PdfText::open(archive, entry)?.page(part)?;
+                Ok((entry.filename.clone(), text, ocr))
             }
-            Self::Document(entry) if part == 0 => {
-                Ok((entry.filename.clone(), text_document(archive, entry)?))
-            }
+            Self::Document(entry) if part == 0 => Ok((
+                entry.filename.clone(),
+                text_document(archive, entry)?,
+                false,
+            )),
             Self::Conversation(store, entry) => {
                 let conversation = store.read_conversation(entry)?;
                 let item = part
@@ -212,14 +219,14 @@ impl Asset<'_> {
                     Role::User => "User",
                     Role::Assistant => "Assistant",
                 };
-                Ok((entry.title.clone(), format!("{role}: {}", item.text)))
+                Ok((entry.title.clone(), format!("{role}: {}", item.text), false))
             }
             Self::Memory(note) => {
                 let revision = part
                     .checked_sub(1)
                     .and_then(|index| note.revisions.get(index))
                     .ok_or_else(|| message("This memory revision is unavailable."))?;
-                Ok((revision.title.clone(), revision.text.clone()))
+                Ok((revision.title.clone(), revision.text.clone(), false))
             }
             _ => Err(message("This source passage is unavailable.")),
         }
@@ -230,19 +237,95 @@ fn is_pdf(entry: &Entry) -> bool {
     entry.filename.to_ascii_lowercase().ends_with(".pdf")
 }
 
-fn pdf(archive: &Archive, entry: &Entry) -> Result<lopdf::Document> {
-    let bytes = archive.read_entry(entry)?;
-    let doc = lopdf::Document::load_mem(&bytes).map_err(|_| message("Could not read this PDF."))?;
-    if doc.is_encrypted() {
-        return Err(message("This PDF is password protected."));
-    }
-    Ok(doc)
+struct PdfText {
+    bytes: Vec<u8>,
+    embedded: Option<lopdf::Document>,
+    page_ids: std::collections::BTreeMap<u32, lopdf::ObjectId>,
+    native: Option<OcrPdf>,
 }
 
-fn pdf_page(document: &lopdf::Document, page: u32) -> Result<String> {
-    document
-        .extract_text_with_limit(&[page], MAX_PAGE_DECOMPRESSED)
-        .map_err(|_| message("Could not extract the text on this PDF page."))
+impl PdfText {
+    fn open(archive: &Archive, entry: &Entry) -> Result<Self> {
+        let bytes = archive.read_entry(entry)?;
+        let embedded = lopdf::Document::load_mem(&bytes).ok();
+        if embedded.as_ref().is_some_and(lopdf::Document::is_encrypted) {
+            return Err(message("This PDF is password protected."));
+        }
+        let native = if embedded.is_none() {
+            Some(OcrPdf::open(&bytes)?)
+        } else {
+            None
+        };
+        let page_ids = embedded
+            .as_ref()
+            .map(lopdf::Document::get_pages)
+            .unwrap_or_default();
+        Ok(Self {
+            bytes,
+            embedded,
+            page_ids,
+            native,
+        })
+    }
+
+    fn pages(&self) -> usize {
+        self.native
+            .as_ref()
+            .map(OcrPdf::pages)
+            .unwrap_or(self.page_ids.len())
+    }
+
+    fn page(&mut self, page: usize) -> Result<(String, bool)> {
+        let embedded = self
+            .embedded
+            .as_ref()
+            .and_then(|doc| {
+                let number = u32::try_from(page).ok()?;
+                doc.extract_text_with_limit(&[number], MAX_PAGE_DECOMPRESSED)
+                    .ok()
+            })
+            .unwrap_or_default();
+        // A small running header can coexist with a high-resolution scan.
+        let characters = embedded
+            .chars()
+            .filter(|c| c.is_alphanumeric())
+            .take(32)
+            .count();
+        let large_raster = self
+            .embedded
+            .as_ref()
+            .zip(u32::try_from(page).ok())
+            .and_then(|(doc, page)| doc.get_page_images(*self.page_ids.get(&page)?).ok())
+            .is_some_and(|images| {
+                images
+                    .iter()
+                    .any(|image| image.width >= 400 && image.height >= 400)
+            });
+        if characters >= 32 || (characters > 0 && !large_raster) {
+            return Ok((embedded, false));
+        }
+        let recognized = (|| {
+            if self.native.is_none() {
+                self.native = Some(OcrPdf::open(&self.bytes)?);
+            }
+            self.native
+                .as_ref()
+                .expect("initialized OCR document")
+                .recognize(page)
+        })();
+        match recognized {
+            Ok(text)
+                if !text.trim().is_empty()
+                    && (embedded.trim().is_empty()
+                        || text.trim().len() > embedded.trim().len()) =>
+            {
+                Ok((text, true))
+            }
+            Ok(_) => Ok((embedded, false)),
+            Err(_) if !embedded.trim().is_empty() => Ok((embedded, false)),
+            Err(error) => Err(error),
+        }
+    }
 }
 
 fn text_document(archive: &Archive, entry: &Entry) -> Result<String> {
@@ -337,7 +420,7 @@ impl Location {
         let asset = inventory
             .get(&format!("{:?}:{}", reference.kind, reference.id))
             .ok_or_else(|| message("This source is no longer in the open archive."))?;
-        let (title, text) = asset.read_part(&archive, reference.part)?;
+        let (title, text, ocr) = asset.read_part(&archive, reference.part)?;
         let text = chunks(&text)
             .nth(reference.chunk)
             .ok_or_else(|| message("This passage is unavailable."))?
@@ -345,7 +428,7 @@ impl Location {
         Ok(SourceView {
             title,
             text,
-            location: asset.label(reference.part, reference.chunk),
+            location: asset.label(reference.part, reference.chunk, ocr),
             can_open_original: reference.kind == SourceKind::Document,
         })
     }
@@ -388,11 +471,22 @@ impl Location {
 }
 
 impl ArchiveIndex {
+    #[cfg(test)]
     pub fn search(
         &mut self,
         location: &Location,
         question: &str,
         cancel: &CancellationToken,
+    ) -> Result<SearchResult> {
+        self.search_with(location, question, cancel, None)
+    }
+
+    pub fn search_with(
+        &mut self,
+        location: &Location,
+        question: &str,
+        cancel: &CancellationToken,
+        semantic: Option<SemanticRequest<'_>>,
     ) -> Result<SearchResult> {
         if self
             .0
@@ -401,16 +495,37 @@ impl ArchiveIndex {
         {
             self.0 = None;
         }
-        let archive = Archive::open(location, Access::Read)?;
-        let chats = conversations::Store::open(&archive)?;
-        let memories = memory::Store::open(&archive)?;
-        let inventory = assets(&archive, &chats, &memories);
         let index = match self.0.as_mut() {
             Some(index) => index,
             None => self.0.insert(Index::new(location.clone())?),
         };
-        index.refresh(&archive, &inventory, cancel)?;
-        index.rank(&archive, &inventory, question)
+        // Release the archive read lock before running embedding inference.
+        // Reopen and refresh before resolving any ranked source.
+        if let Some(mut request) = semantic {
+            index.with_inventory(location, |index, archive, inventory| {
+                index.refresh(archive, inventory, cancel)
+            })?;
+            let passages = index.semantic_passages()?;
+            let candidates = index.embeddings.rank(&passages, question, &mut request);
+            check_cancel(cancel)?;
+            index.with_inventory(location, |index, archive, inventory| {
+                index.refresh(archive, inventory, cancel)?;
+                let mut results = index.rank(
+                    archive,
+                    inventory,
+                    question,
+                    candidates.as_deref().unwrap_or(&[]),
+                )?;
+                results.semantic_passages = candidates.is_ok().then_some(passages.len());
+                results.semantic_unavailable = candidates.is_err();
+                Ok(results)
+            })
+        } else {
+            index.with_inventory(location, |index, archive, inventory| {
+                index.refresh(archive, inventory, cancel)?;
+                index.rank(archive, inventory, question, &[])
+            })
+        }
     }
 }
 
@@ -418,12 +533,45 @@ impl Index {
     fn new(location: Location) -> Result<Self> {
         let db = Connection::open_in_memory()?;
         db.execute_batch("PRAGMA temp_store=MEMORY;
-            CREATE VIRTUAL TABLE passages USING fts5(title, body, asset UNINDEXED, part UNINDEXED, chunk UNINDEXED);")?;
+            CREATE VIRTUAL TABLE passages USING fts5(title, body, asset UNINDEXED, part UNINDEXED, chunk UNINDEXED, ocr UNINDEXED);")?;
         Ok(Self {
             location,
             db,
             indexed: HashMap::new(),
+            embeddings: Embeddings::default(),
         })
+    }
+
+    fn with_inventory<T>(
+        &mut self,
+        location: &Location,
+        read: impl FnOnce(&mut Self, &Archive, &HashMap<String, Asset<'_>>) -> Result<T>,
+    ) -> Result<T> {
+        let archive = Archive::open(location, Access::Read)?;
+        let chats = conversations::Store::open(&archive)?;
+        let memories = memory::Store::open(&archive)?;
+        read(self, &archive, &assets(&archive, &chats, &memories))
+    }
+
+    fn semantic_passages(&self) -> Result<Vec<Passage>> {
+        let mut statement = self.db.prepare(
+            "WITH ordered AS (
+               SELECT rowid, row_number() OVER (PARTITION BY asset ORDER BY part, chunk) AS depth FROM passages
+             )
+             SELECT p.rowid, p.asset, p.title, p.body FROM ordered JOIN passages p ON p.rowid=ordered.rowid
+             ORDER BY ordered.depth, p.rowid LIMIT ?1"
+        )?;
+        let rows = statement.query_map([MAX_PASSAGES as i64], |row| {
+            let title: String = row.get(2)?;
+            let text: String = row.get(3)?;
+            Ok(Passage {
+                row: row.get(0)?,
+                asset: row.get(1)?,
+                key: Passage::key(&title, &text),
+                text: format!("{title}\n\n{text}"),
+            })
+        })?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
     fn refresh(
@@ -458,7 +606,7 @@ impl Index {
             )
         });
         let mut insert = tx.prepare(
-            "INSERT INTO passages(title, body, asset, part, chunk) VALUES (?1, ?2, ?3, ?4, ?5)",
+            "INSERT INTO passages(title, body, asset, part, chunk, ocr) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
         )?;
         for (key, asset) in ordered {
             check_cancel(cancel)?;
@@ -468,7 +616,7 @@ impl Index {
             let limit = MAX_INDEX_BYTES.saturating_sub(used).min(MAX_ITEM_BYTES);
             let mut size = 0;
             let mut db_error = None;
-            let extraction = asset.visit(archive, cancel, |part, text| {
+            let extraction = asset.visit(archive, cancel, |part, text, ocr| {
                 for (offset, excerpt) in chunks(text).enumerate() {
                     if excerpt.trim().is_empty() {
                         continue;
@@ -482,7 +630,8 @@ impl Index {
                         excerpt,
                         key,
                         part as i64,
-                        offset as i64
+                        offset as i64,
+                        ocr
                     ]) {
                         db_error = Some(error);
                         return Ok(false);
@@ -511,19 +660,10 @@ impl Index {
         Ok(())
     }
 
-    fn rank(
-        &self,
-        archive: &Archive,
-        inventory: &HashMap<String, Asset<'_>>,
-        question: &str,
-    ) -> Result<SearchResult> {
-        let mut result = SearchResult {
-            citations: Vec::new(),
-            incomplete_items: self.indexed.values().filter(|item| item.incomplete).count(),
-        };
+    fn keyword_rank(&self, question: &str) -> Result<Vec<i64>> {
         let terms = query(question);
         if terms.is_empty() {
-            return Ok(result);
+            return Ok(Vec::new());
         }
         let mut statement = self.db.prepare(
             "WITH matches AS MATERIALIZED (
@@ -533,20 +673,73 @@ impl Index {
                 SELECT rowid, score, row_number() OVER (PARTITION BY asset ORDER BY score, rowid) AS rank
                 FROM matches
              )
-             SELECT passages.asset, passages.part, passages.chunk, passages.body
-             FROM best JOIN passages ON passages.rowid = best.rowid
-             WHERE best.rank = 1 ORDER BY best.score, best.rowid LIMIT 24"
+             SELECT rowid FROM best WHERE rank = 1 ORDER BY score, rowid LIMIT 24"
         )?;
-        let mut rows = statement.query([terms])?;
-        while let Some(row) = rows.next()? {
-            let key: String = row.get(0)?;
+        let rows = statement.query_map([terms], |row| row.get(0))?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
+    fn rank(
+        &self,
+        archive: &Archive,
+        inventory: &HashMap<String, Asset<'_>>,
+        question: &str,
+        semantic: &[(i64, String)],
+    ) -> Result<SearchResult> {
+        use rusqlite::OptionalExtension;
+
+        let mut result = SearchResult {
+            citations: Vec::new(),
+            incomplete_items: self.indexed.values().filter(|item| item.incomplete).count(),
+            semantic_passages: None,
+            total_passages: self
+                .db
+                .query_row("SELECT count(*) FROM passages", [], |row| {
+                    row.get::<_, i64>(0)
+                })? as usize,
+            semantic_unavailable: false,
+        };
+        let mut statement = self
+            .db
+            .prepare("SELECT asset, part, chunk, title, body, ocr FROM passages WHERE rowid=?1")?;
+        let mut scores = HashMap::<i64, f64>::new();
+        for (position, row) in self.keyword_rank(question)?.into_iter().enumerate() {
+            *scores.entry(row).or_default() += 1.0 / (12 + position) as f64;
+        }
+        for (position, (row_id, key)) in semantic.iter().enumerate() {
+            let passage = statement
+                .query_row([row_id], |row| {
+                    Ok((row.get::<_, String>(3)?, row.get::<_, String>(4)?))
+                })
+                .optional()?;
+            // An edited or deleted source may have recycled its SQLite row.
+            if passage.is_some_and(|(title, text)| Passage::key(&title, &text) == *key) {
+                *scores.entry(*row_id).or_default() += 1.0 / (12 + position) as f64;
+            }
+        }
+        let mut order: Vec<_> = scores.into_iter().collect();
+        order.sort_by(|(a, a_score), (b, b_score)| {
+            b_score.total_cmp(a_score).then_with(|| a.cmp(b))
+        });
+        let mut selected = HashSet::new();
+        for (row_id, _) in order {
+            let (key, part, chunk, excerpt, ocr) = statement.query_row([row_id], |row| {
+                Ok((
+                    row.get::<_, String>(0)?,
+                    row.get::<_, i64>(1)? as usize,
+                    row.get::<_, i64>(2)? as usize,
+                    row.get::<_, String>(4)?,
+                    row.get::<_, bool>(5)?,
+                ))
+            })?;
+            if !selected.insert(key.clone()) {
+                continue;
+            }
             let asset = &inventory[&key];
             if asset.verify(archive).is_err() {
                 result.incomplete_items += 1;
                 continue;
             }
-            let part = row.get::<_, i64>(1)? as usize;
-            let chunk = row.get::<_, i64>(2)? as usize;
             result.citations.push(Citation {
                 source: SourceRef {
                     archive_id: archive.catalogue.archive_id,
@@ -556,8 +749,8 @@ impl Index {
                     chunk,
                 },
                 title: asset.title().to_owned(),
-                location: asset.label(part, chunk),
-                excerpt: row.get(3)?,
+                location: asset.label(part, chunk, ocr),
+                excerpt,
             });
             if result.citations.len() == MAX_HITS {
                 break;
@@ -713,5 +906,103 @@ mod tests {
         let chunks = chunks(&text).collect::<Vec<_>>();
         assert!(chunks.iter().all(|chunk| chunk.len() <= CHUNK_BYTES));
         assert!(text.ends_with(chunks.last().unwrap()));
+    }
+
+    #[test]
+    fn semantic_matches_without_keywords_and_falls_back_on_embedding_failure() {
+        let fixture = tempfile::tempdir().unwrap();
+        let location = Location::create(fixture.path()).unwrap();
+        let document = fixture.path().join("Schedule.md");
+        fs::write(&document, "The hearing was postponed until Friday.").unwrap();
+        let unrelated = fixture.path().join("Travel.md");
+        fs::write(&unrelated, "The railway opens in April.").unwrap();
+        location.import(&[document, unrelated]).unwrap();
+        let cancel = CancellationToken::new();
+        let mut index = ArchiveIndex::default();
+        assert!(index
+            .search(&location, "Was the proceeding deferred?", &cancel)
+            .unwrap()
+            .citations
+            .is_empty());
+        let mut embed = |inputs: &[String]| {
+            Ok(inputs
+                .iter()
+                .map(|input| {
+                    let mut vector = vec![0.0; 768];
+                    vector[usize::from(input.contains("railway"))] = 1.0;
+                    vector
+                })
+                .collect())
+        };
+        let results = index
+            .search_with(
+                &location,
+                "Was the proceeding deferred?",
+                &cancel,
+                Some(SemanticRequest {
+                    model_identity: "fixture-embeddings",
+                    embed: &mut embed,
+                }),
+            )
+            .unwrap();
+        assert_eq!(results.citations.len(), 1);
+        assert_eq!(results.semantic_passages, Some(2));
+        assert!(location
+            .source(&results.citations[0].source)
+            .unwrap()
+            .text
+            .contains("Friday"));
+
+        let mut failed = |_: &[String]| Err(message("simulated embedding server failure"));
+        let result = index
+            .search_with(
+                &location,
+                "hearing",
+                &cancel,
+                Some(SemanticRequest {
+                    model_identity: "fixture-embeddings",
+                    embed: &mut failed,
+                }),
+            )
+            .unwrap();
+        assert!(result.semantic_unavailable);
+        assert_eq!(result.citations.len(), 1);
+        assert_eq!(result.citations[0].title, "Schedule.md");
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    #[ignore = "Requires Apple Vision OCR on a Mac with a supported compute device"]
+    fn recognizes_image_only_pdf_and_resolves_the_correct_page() {
+        let fixture = tempfile::tempdir().unwrap();
+        let location = Location::create(fixture.path()).unwrap();
+        let document = fixture.path().join("scan.pdf");
+        let data = include_bytes!("../../../../../tests/fixtures/scanned-hearing.pdf");
+        assert!(lopdf::Document::load_mem(data)
+            .unwrap()
+            .extract_text(&[2])
+            .unwrap()
+            .trim()
+            .is_empty());
+        let native = OcrPdf::open(data).unwrap();
+        let recognized = native.recognize(2).unwrap();
+        assert!(recognized.contains("COBALT 4179"), "{recognized:?}");
+        fs::write(&document, data).unwrap();
+        location.import(&[document]).unwrap();
+        let result = ArchiveIndex::default()
+            .search(&location, "COBALT 4179", &CancellationToken::new())
+            .unwrap();
+        assert_eq!(result.citations.len(), 1);
+        let citation = &result.citations[0];
+        assert_eq!(citation.location, "Page 2 · OCR");
+        assert!(location
+            .source(&citation.source)
+            .unwrap()
+            .text
+            .contains("COBALT 4179"));
+        assert_eq!(
+            fs::read(location.original_path(&citation.source).unwrap()).unwrap(),
+            data
+        );
     }
 }

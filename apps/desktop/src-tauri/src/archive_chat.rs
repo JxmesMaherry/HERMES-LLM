@@ -1,5 +1,7 @@
 use crate::{
-    archive::{ArchiveIndex, Citation, Location, SourceRef, SourceView},
+    archive::{
+        ArchiveIndex, Citation, Location, SemanticRequest, SourceRef, SourceView, EMBEDDING_MODEL,
+    },
     config,
     error::{message, Result},
     AppState,
@@ -19,6 +21,7 @@ pub async fn ask_archive(
     request_id: String,
     model: String,
     question: String,
+    semantic: bool,
     events: Channel<Value>,
 ) -> Result<()> {
     config::validate_id(&request_id)?;
@@ -38,7 +41,7 @@ pub async fn ask_archive(
         }
         chats.insert(request_id.clone(), cancel.clone());
     }
-    let result = answer(&state, &model, question, &events, &cancel).await;
+    let result = answer(&state, &model, question, semantic, &events, &cancel).await;
     state.chats.lock().expect("chat lock").remove(&request_id);
     result
 }
@@ -47,35 +50,64 @@ async fn answer(
     state: &AppState,
     model: &str,
     question: String,
+    semantic: bool,
     events: &Channel<Value>,
     cancel: &CancellationToken,
 ) -> Result<()> {
+    send(
+        events,
+        json!({"archive_progress":"Reading archive and recognizing scanned pages…"}),
+    )?;
+    let ollama = LocalOllama {
+        client: &state.client,
+        base: OLLAMA,
+    };
+    let identity = if semantic {
+        ollama.embedding_model(cancel).await.ok()
+    } else {
+        None
+    };
     let app_data = state.root.clone();
     let cache = state.archive_index.clone();
     let search_cancel = cancel.clone();
     let query = question.clone();
+    let runtime = tokio::runtime::Handle::current();
+    let client = state.client.clone();
+    let channel = events.clone();
     let search = tokio::task::spawn_blocking(move || {
         let location = selected_archive(&app_data)?;
-        let mut index: std::sync::MutexGuard<'_, ArchiveIndex> =
-            cache.lock().expect("archive index lock");
-        index.search(&location, &query, &search_cancel)
-    })
-    .await
-    .map_err(|_| message("Archive search was interrupted."))??;
+        let mut index: std::sync::MutexGuard<'_, ArchiveIndex> = cache.lock().expect("archive index lock");
+        let mut embedded = 0;
+        let mut embed = |texts: &[String]| {
+            if search_cancel.is_cancelled() { return Err(message("Response cancelled.")); }
+            if texts.first().is_some_and(|input| input.starts_with("search_document:")) {
+                embedded += texts.len();
+                send(&channel, json!({"archive_progress":format!("Building semantic search · {embedded} passages…")}))?;
+            }
+            runtime.block_on(LocalOllama { client: &client, base: OLLAMA }.embed(texts, &search_cancel))
+        };
+        let missing_embedding_model = semantic && identity.is_none();
+        let request = identity.as_deref().map(|model_identity| SemanticRequest { model_identity, embed: &mut embed });
+        let mut search = index.search_with(&location, &query, &search_cancel, request)?;
+        search.semantic_unavailable |= missing_embedding_model;
+        Ok::<_, crate::error::Error>(search)
+    }).await.map_err(|_| message("Archive search was interrupted."))??;
     send(
         events,
-        json!({"archive_sources":search.citations,"archive_incomplete":search.incomplete_items}),
+        json!({
+            "archive_sources":search.citations,
+            "archive_incomplete":search.incomplete_items,
+            "archive_semantic_passages":search.semantic_passages,
+            "archive_total_passages":search.total_passages,
+            "archive_semantic_unavailable":search.semantic_unavailable,
+            "archive_progress":"Preparing answer…"
+        }),
     )?;
     if search.citations.is_empty() {
         return send(events, delta(
             "I couldn’t find a relevant passage in the searchable archive. Try a case name, a document title or a phrase you remember.",
         ));
     }
-    let client = &state.client;
-    let ollama = LocalOllama {
-        client,
-        base: OLLAMA,
-    };
     ollama.check_model(model, cancel).await?;
     ollama
         .generate(
@@ -132,22 +164,65 @@ struct LocalOllama<'a> {
 }
 
 impl LocalOllama<'_> {
-    async fn check_model(&self, model: &str, cancel: &CancellationToken) -> Result<()> {
+    async fn show_model(&self, model: &str, cancel: &CancellationToken) -> Result<Value> {
         let response = tokio::select! {
             _ = cancel.cancelled() => return Err(message("Response cancelled.")),
             r = self.client.post(format!("{}/api/show", self.base))
                 .timeout(Duration::from_secs(12)).json(&json!({"model":model})).send() => r?,
         };
         if !response.status().is_success() {
-            return Err(message(
-                "Install or select a local Ollama model to answer from the archive.",
-            ));
+            return Err(message("Install the selected local Ollama model first."));
         }
         let info: Value = response.json().await?;
         if !is_local_model(&info) {
             return Err(message("HERMES could not confirm that the selected model runs locally. Choose an installed local Ollama model."));
         }
-        Ok(())
+        Ok(info)
+    }
+
+    async fn check_model(&self, model: &str, cancel: &CancellationToken) -> Result<()> {
+        self.show_model(model, cancel).await.map(|_| ())
+    }
+
+    async fn embedding_model(&self, cancel: &CancellationToken) -> Result<String> {
+        let info = self.show_model(EMBEDDING_MODEL, cancel).await?;
+        if info["model_info"]["general.architecture"] != "nomic-bert" {
+            return Err(message(
+                "Ollama did not confirm the local archive embedding model.",
+            ));
+        }
+        Ok(crate::sync::hash(&serde_json::to_vec(&info)?))
+    }
+
+    async fn embed(&self, texts: &[String], cancel: &CancellationToken) -> Result<Vec<Vec<f32>>> {
+        #[derive(serde::Deserialize)]
+        struct Response {
+            embeddings: Vec<Vec<f32>>,
+        }
+        let response = tokio::select! {
+            _ = cancel.cancelled() => return Err(message("Response cancelled.")),
+            r = self.client.post(format!("{}/api/embed", self.base)).timeout(Duration::from_secs(90))
+                .json(&json!({"model":EMBEDDING_MODEL,"input":texts,"truncate":false}))
+                .send() => r?,
+        };
+        if !response.status().is_success() {
+            return Err(message(
+                "The local embedding model could not prepare semantic search.",
+            ));
+        }
+        let mut stream = response.bytes_stream();
+        let mut body = Vec::new();
+        while let Some(bytes) = tokio::select! {
+            _ = cancel.cancelled() => return Err(message("Response cancelled.")),
+            bytes = stream.next() => bytes,
+        } {
+            let bytes = bytes?;
+            if body.len() + bytes.len() > 2 * 1024 * 1024 {
+                return Err(message("An embedding batch exceeded its response limit."));
+            }
+            body.extend_from_slice(&bytes);
+        }
+        Ok(serde_json::from_slice::<Response>(&body)?.embeddings)
     }
 
     async fn generate(
@@ -379,5 +454,76 @@ mod tests {
             .unwrap()
             .text
             .contains("CERULEAN-9172"));
+    }
+
+    #[cfg(target_os = "macos")]
+    #[tokio::test]
+    #[ignore = "Requires Apple Vision and an isolated Ollama server on port 11435"]
+    async fn live_semantic_search_finds_a_scanned_page_by_paraphrase() {
+        let fixture = tempfile::tempdir().unwrap();
+        let app_data = fixture.path().join("app");
+        let drive = fixture.path().join("drive");
+        std::fs::create_dir(&app_data).unwrap();
+        std::fs::create_dir(&drive).unwrap();
+        let archive = Location::select(&drive, fixture.path(), &app_data, true).unwrap();
+        let document = fixture.path().join("notice.pdf");
+        std::fs::write(
+            &document,
+            include_bytes!("../../../../tests/fixtures/scanned-hearing.pdf"),
+        )
+        .unwrap();
+        archive.import(&[document]).unwrap();
+        let client = reqwest::Client::builder()
+            .no_proxy()
+            .redirect(reqwest::redirect::Policy::none())
+            .build()
+            .unwrap();
+        let cancel = CancellationToken::new();
+        let ollama = LocalOllama {
+            client: &client,
+            base: "http://127.0.0.1:11435",
+        };
+        let identity = ollama.embedding_model(&cancel).await.unwrap();
+        let runtime = tokio::runtime::Handle::current();
+        let result = tokio::task::spawn_blocking(move || {
+            let question = "Was the proceeding deferred?";
+            let mut index = ArchiveIndex::default();
+            assert!(index
+                .search(&archive, question, &cancel)
+                .unwrap()
+                .citations
+                .is_empty());
+            let mut embed = |texts: &[String]| {
+                runtime.block_on(
+                    LocalOllama {
+                        client: &client,
+                        base: "http://127.0.0.1:11435",
+                    }
+                    .embed(texts, &cancel),
+                )
+            };
+            let result = index
+                .search_with(
+                    &archive,
+                    question,
+                    &cancel,
+                    Some(SemanticRequest {
+                        model_identity: &identity,
+                        embed: &mut embed,
+                    }),
+                )
+                .unwrap();
+            assert!(!result.semantic_unavailable);
+            assert!(result.semantic_passages.is_some());
+            let citation = result
+                .citations
+                .first()
+                .expect("paraphrased question retrieved the scan");
+            assert_eq!(citation.location, "Page 2 · OCR");
+            archive.source(&citation.source).unwrap()
+        })
+        .await
+        .unwrap();
+        assert!(result.text.contains("Friday"));
     }
 }
