@@ -9,7 +9,7 @@
 | Port conflict | Stop Anamnesis’s backend. Choose an unused port 1024–65535 in Settings, Save, then Start. The original volume is retained. |
 | Backend health fails / first start stalls | Inspect Settings → View logs or `scripts/logs.sh`. Check disk space, Docker memory and image download access. Readiness stops after a bounded wait. |
 | Embedding load fails offline | The cache/image may lack MiniLM. Explicitly allow embedding downloads, then Restart. Disable downloads again for offline use. |
-| Old macOS Keychain dialog / unknown password | Cancel the old dialog and open Anamnesis 0.2.0. Choose your own Anamnesis password in the in-app form; this build has no Keychain dependency. See PASSWORDS.md. |
+| Old macOS Keychain dialog / unknown password | Cancel the old dialog and open Anamnesis 0.2.1. Choose your own Anamnesis password in the in-app form; this build has no Keychain dependency. See PASSWORDS.md. |
 | Forgotten Anamnesis or local account password | Use the separate recovery flows in PASSWORDS.md. They back up credentials/database and preserve books/chats; do not delete the database or reset macOS Keychain. |
 | Chat rejected / token expired | Sign in again in Settings. API requests always require authentication. |
 | Model unavailable | Refresh and choose a model listed by Ollama, or explicitly download one. |

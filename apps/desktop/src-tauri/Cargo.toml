@@ -1,6 +1,6 @@
 [package]
 name = "anamnesis"
-version = "0.2.0"
+version = "0.2.1"
 description = "Private local AI for macOS"
 authors = ["HERMES-LLM contributors"]
 edition = "2021"
@@ -18,7 +18,7 @@ tauri-build = { version = "2", features = [] }
 tauri = { version = "2", features = [] }
 tauri-plugin-dialog = "2"
 serde = { version = "1", features = ["derive"] }
-serde_json = { version = "1", features = ["raw_value"] }
+serde_json = { version = "1.0.157", features = ["raw_value"] }
 lopdf = { version = "0.48", default-features = false }
 rusqlite = { version = "0.44", default-features = false, features = ["bundled"] }
 zip = { version = "9.10", default-features = false, features = ["deflate-flate2-zlib-rs"] }

@@ -8,7 +8,7 @@
 
 ## Install
 
-1. Get `Anamnesis_0.2.0_aarch64.dmg` and its matching `SHA256SUMS.txt` from [the v0.2.0 release](https://github.com/JxmesMaherry/HERMES-LLM/releases/tag/v0.2.0).
+1. Get `Anamnesis_0.2.1_aarch64.dmg` and its matching `SHA256SUMS.txt` from [the v0.2.1 release](https://github.com/JxmesMaherry/HERMES-LLM/releases/tag/v0.2.1).
 2. Open the DMG, drag **Anamnesis** into **Applications**, then launch it.
 3. Follow **Archive setup** to connect the archive SSD, configure encrypted backups, choose a local model and enable private access. [Mac mini setup guide](docs/MAC-MINI-SETUP.md)
 

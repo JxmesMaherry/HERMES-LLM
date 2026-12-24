@@ -40132,7 +40132,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
 ==============================================================================
-Rust: pin-project-lite 0.2.18
+Rust: pin-project-lite 0.2.19
 Declared licence: Apache-2.0 OR MIT
 
 --- LICENSE-APACHE ---
@@ -49126,7 +49126,7 @@ DEALINGS IN THE SOFTWARE.
 
 
 ==============================================================================
-Rust: serde 1.0.229
+Rust: serde 1.0.230
 Declared licence: MIT OR Apache-2.0
 
 --- LICENSE-APACHE ---
@@ -49335,7 +49335,7 @@ DEALINGS IN THE SOFTWARE.
 
 
 ==============================================================================
-Rust: serde_core 1.0.229
+Rust: serde_core 1.0.230
 Declared licence: MIT OR Apache-2.0
 
 --- LICENSE-APACHE ---
@@ -49544,7 +49544,7 @@ DEALINGS IN THE SOFTWARE.
 
 
 ==============================================================================
-Rust: serde_derive 1.0.229
+Rust: serde_derive 1.0.230
 Declared licence: MIT OR Apache-2.0
 
 --- LICENSE-APACHE ---
@@ -49962,7 +49962,7 @@ DEALINGS IN THE SOFTWARE.
 
 
 ==============================================================================
-Rust: serde_json 1.0.154
+Rust: serde_json 1.0.157
 Declared licence: MIT OR Apache-2.0
 
 --- LICENSE-APACHE ---
@@ -52439,7 +52439,7 @@ DEALINGS IN THE SOFTWARE.
 
 
 ==============================================================================
-Rust: sha2 0.11.2
+Rust: sha2 0.11.3
 Declared licence: MIT OR Apache-2.0
 
 --- LICENSE-APACHE ---

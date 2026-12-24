@@ -24,7 +24,7 @@ Validate the actual output paths (the DMG filename includes version/architecture
 ```sh
 ./scripts/verify-bundle.sh \
   'apps/desktop/src-tauri/target/aarch64-apple-darwin/release/bundle/macos/Anamnesis.app' \
-  'apps/desktop/src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/Anamnesis_0.2.0_aarch64.dmg'
+  'apps/desktop/src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/Anamnesis_0.2.1_aarch64.dmg'
 shasum -a 256 apps/desktop/src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/*.dmg
 ```
 
@@ -38,8 +38,8 @@ After approval to publish, update the root, desktop, MCP, Tauri and Cargo versio
 
 ```sh
 node scripts/check-version.mjs
-git tag -a v0.2.0 -m 'Anamnesis 0.2.0'
-git push origin v0.2.0
+git tag -a v0.2.1 -m 'Anamnesis 0.2.1'
+git push origin v0.2.1
 ```
 
 To test without publishing a release (requires GitHub CLI or the Actions UI):

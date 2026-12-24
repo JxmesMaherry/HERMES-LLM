@@ -1,8 +1,10 @@
 # Verification record
 
-## Anamnesis 0.2.0
+## Anamnesis 0.2.1
 
-The local Apple Silicon release build produced `Anamnesis_0.2.0_aarch64.dmg`. The image mounted read-only with an Applications shortcut. The mounted app passed the bundle identity, version, ARM64, embedded resources, vault protocol, ad-hoc signature and DMG integrity checks. Each release build has its own checksum.
+GitHub blocked the v0.2.0 candidate at the Rust dependency audit and no GitHub release was published for that tag. Version 0.2.1 requires serde_json 1.0.157 or newer and replaces the withdrawn versions of serde, serde_core, serde_derive, pin-project-lite and sha2.
+
+The local Apple Silicon release build produced `Anamnesis_0.2.1_aarch64.dmg`. The image mounted read-only with an Applications shortcut. The mounted app passed the bundle identity, version, ARM64, embedded resources, vault protocol, ad-hoc signature and DMG integrity checks. Each release build has its own checksum.
 
 - 17 desktop tests, 16 Node tests, 4 Python tests and 50 default Rust tests passed. The wizard tests simulate the native dialogs, Tailscale and background registration. The archive tests include reopening a folder with the previous HERMES name.
 - Three additional Rust tests ran separately. Apple Vision resolved a scanned page, local Qwen returned a citation to a synthetic document, and Restic from the mounted DMG backed up a test archive and restored it to a fresh profile on temporary APFS volumes.
