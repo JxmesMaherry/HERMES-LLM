@@ -165,7 +165,7 @@ pub async fn health(
     }
 }
 
-// Read only the explicitly HERMES-labelled container. No Keychain API is used.
+// Read only the explicitly Anamnesis-labelled container. No Keychain API is used.
 async fn managed_container(include_stopped: bool) -> Result<(PathBuf, String)> {
     let docker = docker_path().ok_or_else(|| message("Install Docker Desktop first."))?;
     let mut args = vec!["ps"];
@@ -191,16 +191,16 @@ async fn managed_container(include_stopped: bool) -> Result<(PathBuf, String)> {
     let id = ids
         .lines()
         .next()
-        .ok_or_else(|| message("Start the HERMES backend before recovering its local account."))?
+        .ok_or_else(|| message("Start the Anamnesis backend before recovering its local account."))?
         .to_owned();
     if id.is_empty() || !id.bytes().all(|b| b.is_ascii_hexdigit()) {
-        return Err(message("Invalid HERMES container identity."));
+        return Err(message("Invalid Anamnesis container identity."));
     }
     Ok((docker, id))
 }
 pub async fn secret_for_password_setup(reset: bool) -> Result<String> {
     let docker = docker_path()
-        .ok_or_else(|| message("Open Docker Desktop before setting your HERMES password."))?;
+        .ok_or_else(|| message("Open Docker Desktop before setting your Anamnesis password."))?;
     if !run_docker(&docker, &["info", "--format", "{{.ServerVersion}}"], 5)
         .await?
         .status
@@ -260,7 +260,7 @@ pub async fn account_recovery(payload: serde_json::Value) -> Result<serde_json::
         })
     }) {
         return Err(message(
-            "Recovery is restricted to the HERMES-managed local data volume.",
+            "Recovery is restricted to the Anamnesis-managed local data volume.",
         ));
     }
     let input = zeroize::Zeroizing::new(serde_json::to_vec(&payload)?);
@@ -315,7 +315,7 @@ pub async fn lifecycle(
     if (action == "start" || action == "restart")
         && std::net::TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, config.port)).is_err()
     {
-        // Only tolerate a listener owned by the existing HERMES Compose service.
+        // Only tolerate a listener owned by the existing Anamnesis Compose service.
         let inspect = run_docker(
             &docker,
             &[

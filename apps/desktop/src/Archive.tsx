@@ -76,8 +76,8 @@ export default function Archive({
         </div>
         <p>
           Prepare and unlock an encrypted drive before selecting it. Creating an
-          archive makes a HERMES folder inside your selection. To resume on
-          another Mac, open the HERMES folder on the drive.
+          archive makes an Anamnesis folder inside your selection. To resume on
+          another Mac, open the Anamnesis folder on the drive.
         </p>
         {status && status.state !== "unconfigured" && (
           <p className="path">{status.location.path}</p>

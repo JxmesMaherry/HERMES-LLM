@@ -99,7 +99,7 @@ a {
   color: var(--text);
   font-size: 20px;
   font-weight: 650;
-  letter-spacing: 3px;
+  letter-spacing: 0.4px;
 }
 .brand > div > span {
   display: block;
@@ -110,17 +110,8 @@ a {
   margin-top: 5px;
 }
 .brand-symbol {
-  position: relative;
-  font-family: Georgia, serif;
-  font-size: 34px;
-  letter-spacing: -3px;
-  color: var(--accent);
-}
-.brand-symbol > span {
-  position: absolute;
-  font-size: 17px;
-  top: -2px;
-  right: -7px;
+  width: 38px;
+  height: 38px;
 }
 .sidebar-caption {
   font-size: 9px;
@@ -349,7 +340,7 @@ main {
   opacity: 0.5;
   transform: rotate(50deg) scaleX(0.8);
 }
-.hermes-mark {
+.anamnesis-mark {
   font-family: Georgia, serif;
   font-size: 130px;
   font-style: italic;
@@ -357,7 +348,7 @@ main {
   position: relative;
   text-shadow: 0 0 50px #b3ed7630;
 }
-.hermes-mark span {
+.anamnesis-mark span {
   position: absolute;
   font-size: 45px;
   top: 8px;

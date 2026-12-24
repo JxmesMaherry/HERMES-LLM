@@ -50,7 +50,7 @@ export default function AccountRecovery({
             A database backup is made first. This updates the selected
             administrator’s password and revokes its old sessions. Its books,
             chats, user ID and knowledge access are kept. You can use the same
-            password you just chose for HERMES.
+            password you just chose for Anamnesis.
           </p>
           {error && (
             <p role="alert" className="warning">

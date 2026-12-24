@@ -1,6 +1,6 @@
 [package]
-name = "hermes-llm"
-version = "0.1.1"
+name = "anamnesis"
+version = "0.2.0"
 description = "Private local AI for macOS"
 authors = ["HERMES-LLM contributors"]
 edition = "2021"

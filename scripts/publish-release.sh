@@ -8,7 +8,7 @@ tag="$1"
 version="$(node -p "require(process.argv[1]).version" "$REPO_DIR/package.json")"
 [ "$tag" = "v$version" ] || { echo 'Tag does not match the application version.' >&2; exit 1; }
 artifact_dir="$(cd "$2" && pwd)"
-dmg="HERMES-LLM_${version}_aarch64.dmg"
+dmg="Anamnesis_${version}_aarch64.dmg"
 [ -s "$artifact_dir/$dmg" ] && [ -s "$artifact_dir/SHA256SUMS.txt" ]
 # Accept precisely this installer, not extra paths supplied through a checksum file.
 node -e 'const fs=require("node:fs");const line=fs.readFileSync(process.argv[1],"utf8").trim();if(!new RegExp("^[a-f0-9]{64}  "+process.argv[2].replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"$").test(line))process.exit(1)' "$artifact_dir/SHA256SUMS.txt" "$dmg"
@@ -21,7 +21,7 @@ else
   preview=false
   case "$version" in 0.*) preview=true;; esac
   gh release create "$tag" --verify-tag --draft --prerelease="$preview" \
-    --title "HERMES-LLM $tag" --notes-file "$REPO_DIR/docs/RELEASE-NOTES.md"
+    --title "Anamnesis $tag" --notes-file "$REPO_DIR/docs/RELEASE-NOTES.md"
 fi
 # Replacement is permitted only while the release is still a draft (for safe retries).
 gh release upload "$tag" "$artifact_dir/$dmg" "$artifact_dir/SHA256SUMS.txt" --clobber

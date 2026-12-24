@@ -3,7 +3,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 CONFIG_DIR="${HERMES_CONFIG_DIR:-$HOME/Library/Application Support/com.jxmesmaherry.hermesllm}"
-fail() { echo "HERMES: $*" >&2; exit 1; }
+fail() { echo "Anamnesis: $*" >&2; exit 1; }
 find_docker() {
   for candidate in /Applications/Docker.app/Contents/Resources/bin/docker /usr/local/bin/docker /opt/homebrew/bin/docker; do
     if [ -x "$candidate" ]; then DOCKER_BIN="$candidate"; return; fi
@@ -25,7 +25,7 @@ load_config() {
   export HERMES_PORT HERMES_HF_OFFLINE
 }
 load_secret() {
-  WEBUI_SECRET_KEY="$(node "$REPO_DIR/scripts/vault-reader.mjs" backend-secret "$CONFIG_DIR" "$HERMES_PORT")" || fail 'Could not unlock HERMES credentials. Open HERMES to create/reset your own password.'
+  WEBUI_SECRET_KEY="$(node "$REPO_DIR/scripts/vault-reader.mjs" backend-secret "$CONFIG_DIR" "$HERMES_PORT")" || fail 'Could not unlock Anamnesis credentials. Open Anamnesis to create/reset your own password.'
   export WEBUI_SECRET_KEY
 }
 compose() { "$DOCKER_BIN" compose --project-name hermes-llm --file "$CONFIG_DIR/compose.yaml" "$@"; }

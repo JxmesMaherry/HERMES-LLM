@@ -12,11 +12,11 @@ const defaultConfig = join(
   homedir(),
   "Library/Application Support/com.jxmesmaherry.hermesllm/config.json",
 );
-const HELP = `HERMES local stress test (Node.js 22.12+)
+const HELP = `Anamnesis local stress test (Node.js 22.12+)
   node scripts/stress-test.mjs [options]
   --target ollama|webui   Local runtime or full backend (default: webui)
-  --knowledge            Attach the KB selected in HERMES; require emitted retrieval sources
-  --model NAME           Default: model selected in HERMES, or qwen3:4b-instruct
+  --knowledge            Attach the KB selected in Anamnesis; require emitted retrieval sources
+  --model NAME           Default: model selected in Anamnesis, or qwen3:4b-instruct
   --port NUMBER          Override the local service port (default: 3000 or 11434)
   --requests N           Measured requests, 1–1000 (default: 6)
   --concurrency N        Concurrent clients, 1–8 (default: 1)
@@ -31,7 +31,7 @@ const HELP = `HERMES local stress test (Node.js 22.12+)
   --show-answers         Print generated answers locally; may contain private book excerpts
   --dry-run              Show plan; no network requests or password prompts
   --help                 Show help
-Authentication: unlocks the local encrypted vault with your HERMES password.
+Authentication: unlocks the local encrypted vault with your Anamnesis password.
 Alternative: HERMES_STRESS_TOKEN environment variable, never a command-line token.
 All HTTP goes directly to 127.0.0.1 through node:http, bypassing environment proxies.
 Ctrl-C cancels this test's requests; it does not stop Docker or Ollama.`;
@@ -111,7 +111,7 @@ export function parseArgs(args, config = {}) {
     options.knowledge &&
     !/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(options.knowledgeId ?? "")
   )
-    throw new Error("Select a knowledge base in HERMES first");
+    throw new Error("Select a knowledge base in Anamnesis first");
   return options;
 }
 export function validateCases(value) {
@@ -380,7 +380,7 @@ async function main() {
     config = JSON.parse(readFileSync(defaultConfig, "utf8"));
   } catch (error) {
     if (error.code !== "ENOENT")
-      throw new Error("HERMES configuration could not be read");
+      throw new Error("Anamnesis configuration could not be read");
   }
   const options = parseArgs(process.argv.slice(2), config);
   const casesPath = options.cases
@@ -459,6 +459,6 @@ if (
   import.meta.url === pathToFileURL(resolve(process.argv[1])).href
 )
   main().catch((error) => {
-    console.error(`HERMES stress test: ${error.message}`);
+    console.error(`Anamnesis stress test: ${error.message}`);
     process.exitCode = 1;
   });

@@ -88,14 +88,14 @@ try {
     return r.json();
   }
   let auth = await post("/api/v1/auths/signup", {
-    name: "HERMES acceptance",
+    name: "Anamnesis acceptance",
     email: `${project}@example.invalid`,
     password: randomBytes(32).toString("hex"),
   });
   const kb = await post(
     "/api/v1/knowledge/create",
     {
-      name: "HERMES public acceptance fixture",
+      name: "Anamnesis public acceptance fixture",
       description: "Only invented test facts",
     },
     auth.token,

@@ -121,7 +121,7 @@ async fn identity(path: &Path) -> Result<Option<Identity>> {
 #[derive(Debug, PartialEq)]
 enum Route {
     Free,
-    Hermes,
+    Anamnesis,
     Occupied,
 }
 
@@ -165,7 +165,7 @@ fn route(value: &Value, host: &str) -> Route {
     {
         return Route::Occupied;
     }
-    Route::Hermes
+    Route::Anamnesis
 }
 
 fn loopback() -> String {
@@ -198,7 +198,7 @@ async fn reachable(client: &reqwest::Client, identity: &Identity) -> bool {
         })
 }
 
-pub(crate) async fn status(root: &Path, client: &reqwest::Client) -> Result<Status> {
+pub(crate) async fn status(home: &Path, root: &Path, client: &reqwest::Client) -> Result<Status> {
     let Some(path) = executable() else {
         return Ok(Status::Missing);
     };
@@ -206,8 +206,8 @@ pub(crate) async fn status(root: &Path, client: &reqwest::Client) -> Result<Stat
         return Ok(Status::Disconnected);
     };
     let url = if identity.https_ready
-        && remote::matches_archive(root, &identity.hostname, &identity.owner)?
-        && current_route(&path, &identity).await? == Route::Hermes
+        && remote::matches_archive(home, root, &identity.hostname, &identity.owner)?
+        && current_route(&path, &identity).await? == Route::Anamnesis
         && reachable(client, &identity).await
     {
         Some(identity.url())
@@ -244,7 +244,7 @@ pub(crate) async fn enable(
         ));
     }
     if current_route(&path, &identity).await? == Route::Occupied {
-        return Err(message("Tailscale port 7443 already serves something else. Free that port in Tailscale before enabling Hermes."));
+        return Err(message("Tailscale port 7443 already serves something else. Free that port in Tailscale before enabling Anamnesis."));
     }
     let host = identity.hostname.clone();
     let owner = identity.owner.clone();
@@ -252,7 +252,7 @@ pub(crate) async fn enable(
         remote::enable(&home, &root, &host, &owner, &model, false)
     })
     .await
-    .map_err(|_| message("The HERMES background service setup was interrupted."))??;
+    .map_err(|_| message("The Anamnesis background service setup was interrupted."))??;
     let mut started = false;
     for _ in 0..20 {
         if reachable(client, &identity).await {
@@ -262,19 +262,19 @@ pub(crate) async fn enable(
         sleep(Duration::from_millis(150)).await;
     }
     if !started {
-        return Err(message("The HERMES background service did not start. Check System Settings → General → Login Items & Extensions and retry."));
+        return Err(message("The Anamnesis background service did not start. Check System Settings → General → Login Items & Extensions and retry."));
     }
     match current_route(&path, &identity).await? {
-        Route::Hermes => return Ok(origin),
+        Route::Anamnesis => return Ok(origin),
         Route::Occupied => return Err(message(
-            "Another service started using Tailscale port 7443. Hermes did not change that route.",
+            "Another service started using Tailscale port 7443. Anamnesis did not change that route.",
         )),
         Route::Free => {}
     }
     cli(&path, &["serve", "--bg", "--https=7443", &loopback()]).await?;
-    if current_route(&path, &identity).await? != Route::Hermes {
+    if current_route(&path, &identity).await? != Route::Anamnesis {
         return Err(message(
-            "Tailscale did not confirm the private HERMES route.",
+            "Tailscale did not confirm the private Anamnesis route.",
         ));
     }
     Ok(origin)
@@ -286,7 +286,7 @@ mod tests {
     use serde_json::json;
 
     #[test]
-    fn only_reuses_the_exact_private_hermes_route() {
+    fn only_reuses_the_exact_private_anamnesis_route() {
         let host = "mini.example.ts.net";
         assert_eq!(route(&Value::Null, host), Route::Free);
         assert_eq!(
@@ -297,7 +297,7 @@ mod tests {
             "TCP":{"7443":{"HTTPS":true}},
             "Web":{"mini.example.ts.net:7443":{"Handlers":{"/":{"Proxy":loopback()}}}}
         });
-        assert_eq!(route(&matching, host), Route::Hermes);
+        assert_eq!(route(&matching, host), Route::Anamnesis);
         let mut public = matching.clone();
         public["AllowFunnel"] = json!({"mini.example.ts.net:7443":true});
         assert_eq!(route(&public, host), Route::Occupied);

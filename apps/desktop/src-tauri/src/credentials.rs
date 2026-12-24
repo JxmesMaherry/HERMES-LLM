@@ -15,10 +15,11 @@ use std::{
 };
 use zeroize::{Zeroize, Zeroizing};
 
+// Part of the existing vault format. A product rename must not invalidate saved sign-ins.
 const AAD: &[u8] = b"HERMES-LLM credentials v1";
 const MAX_FILE: u64 = 256 * 1024;
 const LOCKED: &str =
-    "Unlock HERMES with the password you chose. Your Mac or Keychain password is not used.";
+    "Unlock Anamnesis with the password you chose. Your Mac or Keychain password is not used.";
 #[derive(Clone, Serialize, Deserialize)]
 struct Secrets {
     backend_secret: String,
@@ -67,7 +68,7 @@ fn derive(password: &str, salt: &[u8; 16]) -> Result<Zeroizing<[u8; 32]>> {
 pub fn validate_password(password: &str) -> Result<()> {
     if password.chars().count() < 12 || password.len() > 1024 {
         return Err(message(
-            "Choose a HERMES password with at least 12 characters (maximum 1024 bytes).",
+            "Choose an Anamnesis password with at least 12 characters (maximum 1024 bytes).",
         ));
     }
     Ok(())
@@ -129,7 +130,9 @@ impl Vault {
             return Ok(());
         }
         if password.len() > 1024 {
-            return Err(message("The HERMES password exceeds the 1024-byte limit."));
+            return Err(message(
+                "The Anamnesis password exceeds the 1024-byte limit.",
+            ));
         }
         let envelope = self.envelope()?;
         let salt: [u8; 16] = envelope
@@ -145,7 +148,7 @@ impl Vault {
         let key = derive(password, &salt)?;
         let cipher = XChaCha20Poly1305::new_from_slice(&key[..])
             .map_err(|_| message("Could not open credential vault."))?;
-        let plaintext=Zeroizing::new(cipher.decrypt((&nonce).into(),Payload {msg:&envelope.ciphertext,aad:AAD}).map_err(|_|message("That HERMES password did not unlock the vault. Try again or use Reset saved sign-ins; your books will be kept."))?);
+        let plaintext=Zeroizing::new(cipher.decrypt((&nonce).into(),Payload {msg:&envelope.ciphertext,aad:AAD}).map_err(|_|message("That Anamnesis password did not unlock the vault. Try again or use Reset saved sign-ins; your books will be kept."))?);
         let secrets: Secrets = serde_json::from_slice(&plaintext)
             .map_err(|_| message("Saved credentials could not be decoded."))?;
         if secrets.backend_secret.len() < 24
@@ -202,7 +205,7 @@ impl Vault {
         }
         if self.path.exists() && !reset {
             return Err(message(
-                "A HERMES password already exists. Unlock it or choose Reset saved sign-ins.",
+                "An Anamnesis password already exists. Unlock it or choose Reset saved sign-ins.",
             ));
         }
         let mut salt = [0u8; 16];
@@ -265,7 +268,7 @@ pub fn path(root: &Path) -> PathBuf {
 #[cfg(test)]
 mod tests {
     use super::*;
-    const PASS: &str = "my new HERMES password";
+    const PASS: &str = "my new Anamnesis password";
     #[test]
     fn encryption_round_trip_and_cached_checks() {
         let d = tempfile::tempdir().unwrap();

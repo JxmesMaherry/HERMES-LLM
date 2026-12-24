@@ -10,7 +10,7 @@ const byId=new Map(metadata.packages.map(p=>[p.id,p]));const nodes=new Map(metad
 function visit(id){if(selected.has(id))return;selected.add(id);for(const d of nodes.get(id)?.deps??[]){if(d.dep_kinds.some(k=>k.kind!=='dev'))visit(d.pkg);}}
 visit(metadata.resolve.root);
 const packages=[...selected].map(id=>byId.get(id)).filter(p=>p?.source).map(p=>({name:`Rust: ${p.name} ${p.version}`,license:p.license,dir:path.dirname(p.manifest_path),licenseFile:p.license_file,fallback:`${p.name}-${p.version}`}));
-const npmPaths=execFileSync('npm',['ls','--omit=dev','--parseable','--all','--workspace','@hermes/desktop'],{cwd:root,encoding:'utf8'}).trim().split('\n');
+const npmPaths=execFileSync('npm',['ls','--omit=dev','--parseable','--all','--workspace','@anamnesis/desktop'],{cwd:root,encoding:'utf8'}).trim().split('\n');
 for(const dir of [...new Set(npmPaths)]){const p=JSON.parse(fs.readFileSync(path.join(dir,'package.json'),'utf8'));if(p.private)continue;packages.push({name:`npm: ${p.name} ${p.version}`,license:typeof p.license==='string'?p.license:JSON.stringify(p.license??p.licenses),dir});}
 const missing=[];const sections=[];
 const licenseText=(filename)=>fs.readFileSync(filename,'utf8').replace(/\r\n/g,'\n').replace(/[ \t]+$/gm,'');
@@ -24,7 +24,7 @@ for(const p of packages.sort((a,b)=>a.name.localeCompare(b.name))){
  const upstream=fallbackFiles.map(f=>`--- Upstream ${f} ---\n${licenseText(path.join(fallback,f))}`).join('\n\n');
  sections.push(`${'='.repeat(78)}\n${p.name}\nDeclared licence: ${p.license??'See upstream package'}\n\n${files.map(f=>`--- ${f} ---\n${licenseText(path.join(p.dir,f))}`).join('\n\n')||upstream||'No standalone licence file shipped in this package. Consult its declared upstream licence.'}`);
 }
-const intro='HERMES-LLM — THIRD-PARTY NOTICES\n\nGenerated from the locked Apple Silicon Rust production/build graph and production npm packages.\nThese notices retain upstream terms and do not relicense upstream code.\nOpen WebUI, Docker Desktop, Ollama and model weights are separately obtained; see THIRD-PARTY.md.\n\n';
+const intro='Anamnesis — THIRD-PARTY NOTICES\n\nGenerated from the locked Apple Silicon Rust production/build graph and production npm packages.\nThese notices retain upstream terms and do not relicense upstream code.\nOpen WebUI, Docker Desktop, Ollama and model weights are separately obtained; see THIRD-PARTY.md.\n\n';
 fs.writeFileSync(path.join(root,'docs/THIRD-PARTY-LICENSES.txt'),intro+sections.join('\n\n')+'\n');
 console.log(`Wrote notices for ${packages.length} packages. ${missing.length} package(s) supplied no standalone licence file.`);
 if(missing.length)console.log(missing.join('\n'));

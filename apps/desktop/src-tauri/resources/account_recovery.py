@@ -1,4 +1,4 @@
-"""Local Docker-owner recovery for the pinned HERMES Open WebUI SQLite backend.
+"""Local Docker-owner recovery for the pinned Anamnesis Open WebUI SQLite backend.
 No password is accepted on argv or printed. Existing users, chats and KBs remain.
 """
 import asyncio
@@ -15,7 +15,7 @@ import uuid
 def recover(db_path, payload, hasher=None):
     db_path = Path(db_path)
     if not db_path.is_file():
-        raise ValueError("Start the HERMES backend before account recovery.")
+        raise ValueError("Start the Anamnesis backend before account recovery.")
     action = payload.get("action")
     if action not in ("list", "reset"):
         raise ValueError("Unsupported recovery action.")

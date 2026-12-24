@@ -32,7 +32,7 @@ const call = <T>(command: string, args?: Record<string, unknown>) => {
   if (!isTauri())
     return Promise.reject(
       new Error(
-        "Open the HERMES desktop app with npm run desktop. Native services are unavailable in a browser.",
+        "Open the Anamnesis desktop app with npm run desktop. Native services are unavailable in a browser.",
       ),
     );
   return invoke<T>(command, args);
@@ -64,6 +64,7 @@ export const bridge = {
     call<BackupSetupStatus | null>("setup_backup_status"),
   setupBackup: (existing: boolean) =>
     call<BackupSetupStatus | null>("setup_backup", { existing }),
+  resumeBackup: () => call<BackupSetupStatus | null>("setup_resume_backup"),
   exportRecoveryKey: () => call<boolean>("setup_export_key"),
   restoreArchive: () => call<ArchiveStatus | null>("setup_restore_archive"),
   tailscaleSetupStatus: () =>

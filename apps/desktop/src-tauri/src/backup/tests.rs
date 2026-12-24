@@ -22,7 +22,7 @@ fn backup_requires_a_separate_volume_and_validates_the_tree() {
 #[test]
 fn backup_launch_agent_checks_hourly_at_and_after_login() {
     let xml = launch_plist(Path::new(
-        "/Applications/HERMES-LLM.app/Contents/MacOS/hermes-llm",
+        "/Applications/Anamnesis.app/Contents/MacOS/anamnesis",
     ))
     .unwrap();
     let plist: plist::Value = plist::from_bytes(&xml).unwrap();
@@ -63,7 +63,7 @@ fn restores_verified_archive_to_a_fresh_mac_profile() {
     let report = fixture.path().join("synthetic-docket.md");
     let pdf = fixture.path().join("scanned-hearing.pdf");
     let pdf_bytes = include_bytes!("../../../../../tests/fixtures/scanned-hearing.pdf");
-    let private = "Private fixture HERMES-RECOVERY-CANARY-7331";
+    let private = "Private fixture Anamnesis-RECOVERY-CANARY-7331";
     fs::write(&report, private).unwrap();
     fs::write(&pdf, pdf_bytes).unwrap();
     original.import(&[report, pdf]).unwrap();
@@ -102,7 +102,7 @@ fn restores_verified_archive_to_a_fresh_mac_profile() {
         .unwrap();
     let suggestion_id = Uuid::new_v4();
     let inbox_file = source
-        .join("HERMES/Approved/Inbox")
+        .join("Anamnesis/Approved/Inbox")
         .join(format!("{suggestion_id}.json"));
     fs::write(&inbox_file, json!({
         "version":1, "id":suggestion_id, "title":"Still in review", "text":"An unapproved proposal",
@@ -114,7 +114,6 @@ fn restores_verified_archive_to_a_fresh_mac_profile() {
     let offline_key = fresh_mac.path().join("recovery.key");
     let test_key = format!("{}\n", "a".repeat(64));
     atomic_write(&key, test_key.as_bytes()).unwrap();
-    atomic_write(&offline_key, test_key.as_bytes()).unwrap();
     let repository = repository_path(
         &backup_fixture.path().join("Encrypted repository"),
         &source,
@@ -132,6 +131,15 @@ fn restores_verified_archive_to_a_fresh_mac_profile() {
         executable: executable.clone(),
     };
     let first = run(&old_profile, &settings, false).unwrap().unwrap();
+    atomic_write(
+        &old_profile.join(SETTINGS),
+        &serde_json::to_vec(&settings).unwrap(),
+    )
+    .unwrap();
+    export_recovery_key(&old_profile, &offline_key).unwrap();
+    assert!(export_recovery_key(&old_profile, &offline_key).is_err());
+    assert!(export_recovery_key(&old_profile, &repository.join("key")).is_err());
+    assert_eq!(fs::read(&offline_key).unwrap(), test_key.as_bytes());
     assert!(run(&old_profile, &settings, true).unwrap().is_none());
     original
         .save_memory(MemoryDraft::Edit {
@@ -150,7 +158,7 @@ fn restores_verified_archive_to_a_fresh_mac_profile() {
         .arg(&repository)
         .arg("--password-file")
         .arg(&key)
-        .current_dir(source.join("HERMES"))
+        .current_dir(source.join("Anamnesis"))
         .args([
             "backup",
             "--json",
@@ -202,7 +210,7 @@ fn restores_verified_archive_to_a_fresh_mac_profile() {
     assert!(restore(&wrong, &fresh_profile, &destination, None).is_err());
     assert!(destination.read_dir().unwrap().next().is_none());
 
-    let preexisting = destination.join("HERMES");
+    let preexisting = destination.join("Anamnesis");
     fs::create_dir(&preexisting).unwrap();
     fs::write(preexisting.join("keep.txt"), "Unrelated existing data").unwrap();
     let (recovered, checked) = restore(&recovery, &fresh_profile, &destination, None).unwrap();
@@ -235,7 +243,7 @@ fn restores_verified_archive_to_a_fresh_mac_profile() {
     let answer = index
         .search_with(
             &restored,
-            "HERMES RECOVERY CANARY 7331",
+            "Anamnesis RECOVERY CANARY 7331",
             &CancellationToken::new(),
             None,
         )

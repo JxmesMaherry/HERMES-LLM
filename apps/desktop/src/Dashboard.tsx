@@ -48,7 +48,7 @@ export default function Dashboard({
   ];
   return (
     <>
-      <Heading eyebrow="YOUR LOCAL WORKSPACE" title="Welcome to HERMES">
+      <Heading eyebrow="YOUR LOCAL WORKSPACE" title="Welcome to Anamnesis">
         <Button
           secondary
           disabled={!!busy}
@@ -83,8 +83,8 @@ export default function Dashboard({
           <div className="orbit o1" />
           <div className="orbit o2" />
           <div className="orbit o3" />
-          <div className="hermes-mark">
-            H<span>✦</span>
+          <div className="anamnesis-mark">
+            A<span>✦</span>
           </div>
           <div className="art-caption">INTELLIGENCE, WITHIN REACH</div>
         </div>

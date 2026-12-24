@@ -1,4 +1,4 @@
-# HERMES retrieval acceptance fixture
+# Anamnesis retrieval acceptance fixture
 
 The fictional research vessel Aster carries a green ceramic compass.
 Its departure code is AMBER-7319.

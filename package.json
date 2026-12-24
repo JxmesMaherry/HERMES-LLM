@@ -1,6 +1,6 @@
 {
-  "name": "hermes-llm",
-  "version": "0.1.1",
+  "name": "anamnesis",
+  "version": "0.2.0",
   "private": true,
   "workspaces": [
     "apps/desktop",
@@ -10,15 +10,15 @@
     "node": ">=22.12"
   },
   "scripts": {
-    "dev": "npm run dev --workspace @hermes/desktop",
-    "desktop": "npm run tauri --workspace @hermes/desktop -- dev",
-    "build": "npm run build --workspace @hermes/desktop",
-    "dmg": "node scripts/fetch-restic.mjs && npm run tauri --workspace @hermes/desktop -- build --target aarch64-apple-darwin --bundles app,dmg --config src-tauri/tauri.distribution.conf.json",
-    "lint": "npm run lint --workspace @hermes/desktop",
-    "typecheck": "npm run typecheck --workspace @hermes/desktop",
-    "test": "npm run test --workspace @hermes/desktop && node --test tests/*.test.mjs",
-    "format": "npm run format --workspace @hermes/desktop",
-    "format:check": "npm run format:check --workspace @hermes/desktop",
+    "dev": "npm run dev --workspace @anamnesis/desktop",
+    "desktop": "npm run tauri --workspace @anamnesis/desktop -- dev",
+    "build": "npm run build --workspace @anamnesis/desktop",
+    "dmg": "node scripts/fetch-restic.mjs && npm run tauri --workspace @anamnesis/desktop -- build --target aarch64-apple-darwin --bundles app,dmg --config src-tauri/tauri.distribution.conf.json",
+    "lint": "npm run lint --workspace @anamnesis/desktop",
+    "typecheck": "npm run typecheck --workspace @anamnesis/desktop",
+    "test": "npm run test --workspace @anamnesis/desktop && node --test tests/*.test.mjs",
+    "format": "npm run format --workspace @anamnesis/desktop",
+    "format:check": "npm run format:check --workspace @anamnesis/desktop",
     "stress": "node scripts/stress-test.mjs"
   }
 }

@@ -105,7 +105,7 @@ export default function Settings(props: Controls) {
             Open WebUI
           </External>
           <p className="hint">
-            Services remain running after HERMES closes. Stop preserves
+            Services remain running after Anamnesis closes. Stop preserves
             documents, chats and the Docker volume.
           </p>
           {logs !== null && (
@@ -159,7 +159,7 @@ export default function Settings(props: Controls) {
             <>
               <div className="success-note">
                 <ShieldCheck size={19} />
-                Local session encrypted with your HERMES password
+                Local session encrypted with your Anamnesis password
               </div>
               <Button
                 secondary
@@ -171,7 +171,7 @@ export default function Settings(props: Controls) {
                 }
                 disabled={!!busy}
               >
-                Sign out of HERMES
+                Sign out of Anamnesis
               </Button>
             </>
           ) : (

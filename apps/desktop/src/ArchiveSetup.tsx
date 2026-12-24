@@ -154,10 +154,10 @@ export default function ArchiveSetup({
   return (
     <div className="archive-setup">
       <header className="archive-setup-heading">
-        <h1>Set up your Hermes archive</h1>
+        <h1>Set up your Anamnesis archive</h1>
         <p>
-          Connect your drives and choose how you’ll use Hermes from this Mac and
-          your other devices.
+          Connect your drives and choose how you’ll use Anamnesis from this Mac
+          and your other devices.
         </p>
       </header>
       <div className="archive-wizard">
@@ -234,7 +234,7 @@ export default function ArchiveSetup({
           {step === 1 && (
             <>
               <p>
-                Connect a second physical drive. Hermes makes an encrypted
+                Connect a second physical drive. Anamnesis makes an encrypted
                 snapshot now and then every six hours while the Mac is logged in
                 and both drives are available.
               </p>
@@ -256,7 +256,7 @@ export default function ArchiveSetup({
                     <strong>
                       {backup.scheduled
                         ? "Automatic backups are on"
-                        : "Automatic backups are paused"}
+                        : "Reconnect automatic backups to this app"}
                     </strong>
                     <span className="archive-setup-path">
                       {backup.repository}
@@ -269,6 +269,21 @@ export default function ArchiveSetup({
                     )}
                     {backup.last_error && (
                       <span role="status">{backup.last_error}</span>
+                    )}
+                    {!backup.scheduled && (
+                      <Button
+                        disabled={!!busy}
+                        onClick={() => {
+                          void run(
+                            "Reconnecting and taking a new snapshot…",
+                            async () => {
+                              setBackup(await bridge.resumeBackup());
+                            },
+                          );
+                        }}
+                      >
+                        Resume automatic backups
+                      </Button>
                     )}
                   </div>
                   <p>
@@ -393,8 +408,8 @@ export default function ArchiveSetup({
             <>
               <p>
                 Use Tailscale on the Mac and sign in with the same account on
-                your iPhone or iPad. Hermes will set up a private HTTPS link for
-                that account.
+                your iPhone or iPad. Anamnesis will set up a private HTTPS link
+                for that account.
               </p>
               <div className="button-row">
                 {(!tailscale || tailscale.state === "missing") && (

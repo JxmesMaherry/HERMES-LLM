@@ -36,9 +36,9 @@ pub async fn choose_archive(
     app.dialog()
         .file()
         .set_title(if create {
-            "Choose a folder or drive for the new HERMES archive"
+            "Choose a folder or drive for the new Anamnesis archive"
         } else {
-            "Select the existing HERMES archive folder"
+            "Select the existing Anamnesis archive folder"
         })
         .pick_folder(move |selected| {
             let _ = sender.send(selected);

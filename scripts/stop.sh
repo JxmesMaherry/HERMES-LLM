@@ -5,4 +5,4 @@ find_docker
 load_config
 export WEBUI_SECRET_KEY=unused-for-stop-or-logs
 compose stop
-echo 'HERMES backend stopped. All data and volumes preserved. Ollama and Docker Desktop remain running.'
+echo 'Anamnesis backend stopped. All data and volumes preserved. Ollama and Docker Desktop remain running.'

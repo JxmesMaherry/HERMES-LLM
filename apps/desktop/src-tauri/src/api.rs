@@ -78,7 +78,7 @@ pub async fn authenticate(
     let response = Api::json(
         client
             .post(format!("{}/api/v1/auths/{endpoint}", config.base_url()))
-            .json(&json!({"email":email,"password":password,"name":"HERMES user"})),
+            .json(&json!({"email":email,"password":password,"name":"Anamnesis user"})),
     )
     .await?;
     let token = response["token"]

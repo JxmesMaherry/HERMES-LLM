@@ -77,7 +77,7 @@ pub fn run_cli() -> bool {
         return false;
     };
     if let Err(error) = cli(mode, &args[1..]) {
-        eprintln!("HERMES backup: {error}");
+        eprintln!("Anamnesis backup: {error}");
         std::process::exit(1);
     }
     true
@@ -145,7 +145,7 @@ fn cli(mode: &str, args: &[String]) -> Result<()> {
             let restic = Restic::new(&executable, &repository, &key);
             let (restored, verified) = restore(&restic, &root, Path::new(target), selection.first().map(String::as_str))?;
             println!("Restored and verified {verified} archive items.");
-            println!("In HERMES, choose Archive → Open existing archive and select:");
+            println!("In Anamnesis, choose Archive → Open existing archive and select:");
             println!("{}", restored.display());
             Ok(())
         }
@@ -278,11 +278,21 @@ pub(crate) fn setup_status(home: &Path, root: &Path) -> Result<Option<SetupStatu
     }
     let report = Report::for_settings(root, &settings)?;
     Ok(Some(SetupStatus {
-        scheduled: LaunchAgent::new(home, LABEL)?.loaded()?,
+        scheduled: LaunchAgent::new(home, LABEL)?.current(&launch_plist(&env::current_exe()?)?)?,
         repository: settings.repository,
         last_success: report.last_success,
         last_error: report.error,
     }))
+}
+
+pub(crate) fn resume(home: &Path, root: &Path) -> Result<()> {
+    let settings = load_settings(root)?;
+    if settings.archive_id != selected_archive(root)?.id() {
+        return Err(message(
+            "Reopen the archive that belongs to this backup first.",
+        ));
+    }
+    enable(home, root, &settings.repository, None)
 }
 
 pub(crate) fn export_recovery_key(root: &Path, destination: &Path) -> Result<()> {
@@ -415,20 +425,20 @@ fn restore(
     let entries = restic.completed_snapshots(selected, selected.is_none())?;
     let snapshot = entries
         .first()
-        .ok_or_else(|| message("No matching complete HERMES snapshot was found."))?;
+        .ok_or_else(|| message("No matching complete Anamnesis snapshot was found."))?;
     if target.join("archive.json").exists()
         || target
             .ancestors()
             .any(|dir| dir.join(".archive.lock").is_file())
     {
         return Err(message(
-            "Choose a destination outside every current HERMES archive.",
+            "Choose a destination outside every current Anamnesis archive.",
         ));
     }
     // Verification happens in a private, newly allocated folder. A failed
     // recovery removes just this staging folder and never touches a live archive.
     let staging = tempfile::Builder::new()
-        .prefix("HERMES-Recovered-")
+        .prefix("Anamnesis-Recovered-")
         .tempdir_in(&target)?;
     restic.restore(snapshot, staging.path())?;
     check_tree(staging.path())?;
@@ -522,7 +532,7 @@ fn read_key(path: &Path) -> Result<Zeroizing<Vec<u8>>> {
 
 fn read_selected_key(path: &Path) -> Result<Zeroizing<Vec<u8>>> {
     if !path.symlink_metadata()?.is_file() {
-        return Err(message("Choose the saved HERMES recovery key file."));
+        return Err(message("Choose the saved Anamnesis recovery key file."));
     }
     let mut bytes = Zeroizing::new(Vec::with_capacity(67));
     fs::File::open(path)?.take(67).read_to_end(&mut bytes)?;
@@ -561,7 +571,7 @@ fn job_lock(root: &Path) -> Result<fs::File> {
         .open(root.join("archive-backup.lock"))
         .map_err(|error| match error.kind() {
             ErrorKind::NotFound => {
-                message("Open or create an SSD archive in HERMES before using backup commands.")
+                message("Open or create an SSD archive in Anamnesis before using backup commands.")
             }
             _ => Error::Io(error),
         })?;
@@ -582,7 +592,7 @@ struct Schedule<'a> {
 fn launch_plist(executable: &Path) -> Result<Vec<u8>> {
     let executable = executable
         .to_str()
-        .ok_or_else(|| message("The HERMES app path is invalid."))?;
+        .ok_or_else(|| message("The Anamnesis app path is invalid."))?;
     let mut buffer = Vec::new();
     plist::to_writer_xml(
         &mut buffer,

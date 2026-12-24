@@ -48,7 +48,8 @@ export function AuthForm({
         <h3>Connect your local Open WebUI account</h3>
         <p>
           On a new backend, create its first administrator account. Credentials
-          stay on this Mac; the session is encrypted with your HERMES password.
+          stay on this Mac; the session is encrypted with your Anamnesis
+          password.
         </p>
         <div className="form-row">
           <label>
@@ -264,7 +265,10 @@ export default function Setup(
   ][step];
   return (
     <>
-      <Heading eyebrow="WELCOME TO HERMES" title="A little setup. All yours." />
+      <Heading
+        eyebrow="WELCOME TO Anamnesis"
+        title="A little setup. All yours."
+      />
       <p className="page-intro">
         Your models, documents and conversations. Running locally on your Mac.
       </p>
@@ -293,7 +297,7 @@ export default function Setup(
           {step === 0 && (
             <>
               <span className="section-number">01 / PREREQUISITES</span>
-              <h2>Give HERMES a local home.</h2>
+              <h2>Give Anamnesis a local home.</h2>
               <p>
                 Install the official applications, then open them. Ollama runs
                 natively for Apple Silicon acceleration.
@@ -422,7 +426,7 @@ export default function Setup(
                   : setStep(step + 1)
               }
             >
-              {step === 3 ? "Open HERMES" : "Continue"}
+              {step === 3 ? "Open Anamnesis" : "Continue"}
               <ArrowRight size={16} />
             </Button>
           </footer>

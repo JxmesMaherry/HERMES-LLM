@@ -22,7 +22,7 @@ impl LaunchAgent {
             .trim();
         if !result.status.success() || uid.parse::<u32>().ok().filter(|id| *id > 0).is_none() {
             return Err(message(
-                "Run HERMES setup as the logged-in Mac user, without sudo.",
+                "Run Anamnesis setup as the logged-in Mac user, without sudo.",
             ));
         }
         Ok(Self {
@@ -42,7 +42,7 @@ impl LaunchAgent {
                 .status()?
                 .success()
         {
-            return Err(message("Could not stop the HERMES background service."));
+            return Err(message("Could not stop the Anamnesis background service."));
         }
         Ok(())
     }
@@ -56,6 +56,14 @@ impl LaunchAgent {
             .success())
     }
 
+    // A loaded job from a previous installation may point to an app that has moved.
+    pub fn current(&self, expected: &[u8]) -> Result<bool> {
+        if !std::fs::read(&self.path).is_ok_and(|bytes| bytes == expected) {
+            return Ok(false);
+        }
+        self.loaded()
+    }
+
     pub fn start(&self) -> Result<()> {
         if !Command::new("/bin/launchctl")
             .args(["bootstrap", &self.domain])
@@ -63,7 +71,7 @@ impl LaunchAgent {
             .status()?
             .success()
         {
-            return Err(message("Could not load the HERMES background service. Run setup from the logged-in Mac desktop."));
+            return Err(message("Could not load the Anamnesis background service. Run setup from the logged-in Mac desktop."));
         }
         Ok(())
     }

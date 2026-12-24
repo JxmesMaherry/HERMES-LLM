@@ -31,10 +31,10 @@ export default function PasswordDialog({
           <LockKeyhole size={23} />
           <h2 id="password-title">
             {reset
-              ? "Reset your HERMES password"
+              ? "Reset your Anamnesis password"
               : creating
-                ? "Choose your HERMES password"
-                : "Unlock HERMES"}
+                ? "Choose your Anamnesis password"
+                : "Unlock Anamnesis"}
           </h2>
           <button
             className="text-button"
@@ -48,10 +48,10 @@ export default function PasswordDialog({
         <p>
           {creating
             ? "Choose a password you know. It encrypts saved local sign-ins on this Mac. Your books, chats and knowledge bases are kept."
-            : "Enter the HERMES password you chose in this window. It unlocks your saved sign-in until you quit the app."}
+            : "Enter the Anamnesis password you chose in this window. It unlocks your saved sign-in until you quit the app."}
         </p>
         <p className="hint">
-          This is your HERMES password. No Mac login or Keychain password is
+          This is your Anamnesis password. No Mac login or Keychain password is
           requested.
         </p>
         {error && (
@@ -82,7 +82,7 @@ export default function PasswordDialog({
           }}
         >
           <label>
-            {creating ? "New HERMES password" : "HERMES password"}
+            {creating ? "New Anamnesis password" : "Anamnesis password"}
             <input
               autoFocus
               type="password"
@@ -97,7 +97,7 @@ export default function PasswordDialog({
           </label>
           {creating && (
             <label>
-              Confirm new HERMES password
+              Confirm new Anamnesis password
               <input
                 type="password"
                 autoComplete="new-password"
@@ -133,7 +133,7 @@ export default function PasswordDialog({
             {working
               ? "Working…"
               : creating
-                ? "Save HERMES password"
+                ? "Save Anamnesis password"
                 : "Unlock for this session"}
           </Button>
         </form>
@@ -153,7 +153,7 @@ export default function PasswordDialog({
               ? "Back to unlock"
               : "Back to password setup"
             : status.exists
-              ? "Forgot your HERMES password? Reset saved sign-ins"
+              ? "Forgot your Anamnesis password? Reset saved sign-ins"
               : "Recover an existing setup? Reset saved sign-ins"}
         </button>
       </section>

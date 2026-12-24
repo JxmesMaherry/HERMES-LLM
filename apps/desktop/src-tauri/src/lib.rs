@@ -102,7 +102,7 @@ fn require_unlocked(state: &AppState) -> Result<()> {
     {
         Ok(())
     } else {
-        Err(message("Unlock HERMES using the password you chose in the app. No Mac or Keychain password is needed."))
+        Err(message("Unlock Anamnesis using the password you chose in the app. No Mac or Keychain password is needed."))
     }
 }
 #[tauri::command]
@@ -124,7 +124,7 @@ async fn unlock_credentials(state: State<'_, AppState>, password: String) -> Res
             .unlock(&password)
     })
     .await
-    .map_err(|_| message("HERMES unlock was interrupted. Retry when ready."))?
+    .map_err(|_| message("Anamnesis unlock was interrupted. Retry when ready."))?
 }
 #[tauri::command]
 async fn create_credentials(
@@ -140,7 +140,7 @@ async fn create_credentials(
     let password = zeroize::Zeroizing::new(password);
     let confirmation = zeroize::Zeroizing::new(confirmation);
     if *password != *confirmation {
-        return Err(message("The HERMES passwords do not match."));
+        return Err(message("The Anamnesis passwords do not match."));
     }
     credentials::validate_password(&password)?;
     let cached = state
@@ -350,7 +350,7 @@ async fn create_knowledge(state: State<'_, AppState>, name: String) -> Result<Va
         ));
     }
     Api::json(state.api()?.post("/api/v1/knowledge/create").json(
-        &json!({"name":name.trim(),"description":"Local documents synchronised by HERMES-LLM"}),
+        &json!({"name":name.trim(),"description":"Local documents synchronised by Anamnesis"}),
     ))
     .await
 }
@@ -538,6 +538,8 @@ pub fn run() {
             #[cfg(target_os = "macos")]
             setup_commands::setup_backup,
             #[cfg(target_os = "macos")]
+            setup_commands::setup_resume_backup,
+            #[cfg(target_os = "macos")]
             setup_commands::setup_export_key,
             #[cfg(target_os = "macos")]
             setup_commands::setup_restore_archive,
@@ -588,7 +590,7 @@ pub fn run() {
             save_history
         ])
         .run(tauri::generate_context!())
-        .expect("Unable to launch HERMES-LLM");
+        .expect("Unable to launch Anamnesis");
 }
 
 // Used only by source-development CLI tools. Password input is JSON on stdin,
@@ -635,7 +637,7 @@ pub fn run_vault_cli() -> bool {
     match result {
         Ok(secret) => print!("{secret}"),
         Err(error) => {
-            eprintln!("HERMES: {error}");
+            eprintln!("Anamnesis: {error}");
             std::process::exit(1);
         }
     }

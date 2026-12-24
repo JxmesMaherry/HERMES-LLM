@@ -24,7 +24,7 @@ async fn pick(app: &AppHandle, title: &str, kind: Selection) -> Result<Option<Pa
         Selection::Folder => dialog.pick_folder(show),
         Selection::Key => dialog.pick_file(show),
         Selection::SaveKey => dialog
-            .set_file_name("Hermes-Archive-Recovery.key")
+            .set_file_name("Anamnesis-Archive-Recovery.key")
             .save_file(show),
     }
     receiver
@@ -50,7 +50,7 @@ fn installed_for_background() -> Result<()> {
             .components()
             .any(|part| part.as_os_str() == "AppTranslocation")
     {
-        return Err(message("Drag HERMES-LLM to Applications, then open that copy to set up the background services."));
+        return Err(message("Drag Anamnesis to Applications, then open that copy to set up the background services."));
     }
     Ok(())
 }
@@ -85,7 +85,7 @@ pub async fn setup_backup(
         .try_lock()
         .map_err(|_| message("Wait for the current archive operation."))?;
     let prompt = if existing {
-        "Select the existing Hermes backup repository"
+        "Select the existing Anamnesis backup repository"
     } else {
         "Choose a folder on a separate backup drive"
     };
@@ -93,18 +93,42 @@ pub async fn setup_backup(
         return Ok(None);
     };
     let (repository, key) = if existing {
-        let Some(key) = pick(&app, "Choose the Hermes recovery key file", Selection::Key).await?
+        let Some(key) = pick(
+            &app,
+            "Choose the Anamnesis recovery key file",
+            Selection::Key,
+        )
+        .await?
         else {
             return Ok(None);
         };
         (folder, Some(key))
     } else {
-        (folder.join("Hermes-Archive-Repository"), None)
+        (folder.join("Anamnesis-Archive-Repository"), None)
     };
     let home = home(&app)?;
     let root = state.root.clone();
     run_on_disk(move || {
         backup::enable(&home, &root, &repository, key.as_deref())?;
+        backup::setup_status(&home, &root)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn setup_resume_backup(
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<Option<SetupStatus>> {
+    installed_for_background()?;
+    let _operation = state
+        .operation
+        .try_lock()
+        .map_err(|_| message("Wait for the current archive operation."))?;
+    let home = home(&app)?;
+    let root = state.root.clone();
+    run_on_disk(move || {
+        backup::resume(&home, &root)?;
         backup::setup_status(&home, &root)
     })
     .await
@@ -137,14 +161,20 @@ pub async fn setup_restore_archive(
         .map_err(|_| message("Wait for the current archive operation."))?;
     let Some(repository) = pick(
         &app,
-        "Select the Hermes backup repository",
+        "Select the Anamnesis backup repository",
         Selection::Folder,
     )
     .await?
     else {
         return Ok(None);
     };
-    let Some(key) = pick(&app, "Choose the Hermes recovery key file", Selection::Key).await? else {
+    let Some(key) = pick(
+        &app,
+        "Choose the Anamnesis recovery key file",
+        Selection::Key,
+    )
+    .await?
+    else {
         return Ok(None);
     };
     let Some(target) = pick(
@@ -168,8 +198,11 @@ pub async fn setup_restore_archive(
 }
 
 #[tauri::command]
-pub async fn setup_tailscale_status(state: State<'_, AppState>) -> Result<tailscale::Status> {
-    tailscale::status(&state.root, &state.client).await
+pub async fn setup_tailscale_status(
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<tailscale::Status> {
+    tailscale::status(&home(&app)?, &state.root, &state.client).await
 }
 
 #[tauri::command]

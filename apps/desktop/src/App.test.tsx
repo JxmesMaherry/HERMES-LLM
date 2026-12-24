@@ -54,6 +54,7 @@ vi.mock("./bridge", async () => {
       chooseArchive: vi.fn(),
       backupSetupStatus: vi.fn(async () => null),
       setupBackup: vi.fn(),
+      resumeBackup: vi.fn(),
       exportRecoveryKey: vi.fn(async () => true),
       tailscaleSetupStatus: vi.fn(),
       enableTailscale: vi.fn(),
@@ -231,11 +232,11 @@ it("sets up a new archive, recovery key and private access through the first-run
   ]);
   vi.mocked(bridge.chooseArchive).mockResolvedValue({
     state: "ready",
-    location: { id: "archive-id", path: "/Volumes/Archive/HERMES" },
+    location: { id: "archive-id", path: "/Volumes/Archive/Anamnesis" },
     summary: { documents: 0, bytes: 0, recent: [] },
   });
   vi.mocked(bridge.setupBackup).mockResolvedValue({
-    repository: "/Volumes/Backup/Hermes-Archive-Repository",
+    repository: "/Volumes/Backup/Anamnesis-Archive-Repository",
     scheduled: true,
     last_success: 10,
     last_error: null,
@@ -255,13 +256,15 @@ it("sets up a new archive, recovery key and private access through the first-run
 
   render(<App />);
   expect(
-    await screen.findByRole("heading", { name: "Set up your Hermes archive" }),
+    await screen.findByRole("heading", {
+      name: "Set up your Anamnesis archive",
+    }),
   ).toBeVisible();
   expect(
-    screen.queryByRole("button", { name: "Unlock HERMES" }),
+    screen.queryByRole("button", { name: "Unlock Anamnesis" }),
   ).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Create on SSD" }));
-  await screen.findByText("/Volumes/Archive/HERMES");
+  await screen.findByText("/Volumes/Archive/Anamnesis");
   fireEvent.click(screen.getByRole("button", { name: "Continue" }));
   fireEvent.click(screen.getByRole("button", { name: "Choose backup drive" }));
   await screen.findByText("Automatic backups are on");
@@ -290,7 +293,40 @@ it("sets up a new archive, recovery key and private access through the first-run
   );
 });
 
-it("waits for a user-entered HERMES password and never unlocks on refresh", async () => {
+it("reconnects an existing HERMES backup only after the owner confirms", async () => {
+  vi.mocked(bridge.config).mockResolvedValue({
+    ...config,
+    archive_setup_seen: false,
+  });
+  vi.mocked(bridge.archiveStatus).mockResolvedValueOnce({
+    state: "ready",
+    location: { id: "existing-id", path: "/Volumes/SSD/HERMES" },
+    summary: { documents: 8, bytes: 800, recent: [] },
+  });
+  const previous = {
+    repository: "/Volumes/Backup/Hermes-Archive-Repository",
+    scheduled: false,
+    last_success: 10,
+    last_error: null,
+  };
+  vi.mocked(bridge.backupSetupStatus).mockResolvedValueOnce(previous);
+  vi.mocked(bridge.resumeBackup).mockResolvedValueOnce({
+    ...previous,
+    scheduled: true,
+  });
+  render(<App />);
+  await screen.findByText("/Volumes/SSD/HERMES");
+  fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+  const resume = await screen.findByRole("button", {
+    name: "Resume automatic backups",
+  });
+  expect(bridge.resumeBackup).not.toHaveBeenCalled();
+  fireEvent.click(resume);
+  await screen.findByText("Automatic backups are on");
+  expect(bridge.resumeBackup).toHaveBeenCalledOnce();
+});
+
+it("waits for a user-entered Anamnesis password and never unlocks on refresh", async () => {
   vi.mocked(bridge.health).mockClear();
   vi.mocked(bridge.config).mockResolvedValue({
     ...config,
@@ -302,7 +338,7 @@ it("waits for a user-entered HERMES password and never unlocks on refresh", asyn
   });
   render(<App />);
   const unlock = await screen.findByRole("button", {
-    name: "Unlock HERMES",
+    name: "Unlock Anamnesis",
   });
   expect(bridge.unlock).not.toHaveBeenCalled();
   // The password banner can render before the initial single-flight refresh settles.
@@ -314,14 +350,14 @@ it("waits for a user-entered HERMES password and never unlocks on refresh", asyn
   expect(bridge.unlock).not.toHaveBeenCalled();
   fireEvent.click(unlock);
   expect(bridge.unlock).not.toHaveBeenCalled();
-  fireEvent.change(screen.getByLabelText("HERMES password"), {
-    target: { value: "a known HERMES password" },
+  fireEvent.change(screen.getByLabelText("Anamnesis password"), {
+    target: { value: "a known Anamnesis password" },
   });
   fireEvent.click(
     screen.getByRole("button", { name: "Unlock for this session" }),
   );
   await waitFor(() =>
-    expect(bridge.unlock).toHaveBeenCalledWith("a known HERMES password"),
+    expect(bridge.unlock).toHaveBeenCalledWith("a known Anamnesis password"),
   );
 });
 
@@ -342,21 +378,23 @@ it("creates an encrypted-vault password only after matching confirmation", async
   );
   expect(screen.getByRole("checkbox")).not.toBeChecked();
   expect(
-    screen.getByRole("button", { name: "Save HERMES password" }),
+    screen.getByRole("button", { name: "Save Anamnesis password" }),
   ).toBeDisabled();
   fireEvent.click(
     screen.getByRole("button", { name: "Back to password setup" }),
   );
-  fireEvent.change(screen.getByLabelText("New HERMES password"), {
+  fireEvent.change(screen.getByLabelText("New Anamnesis password"), {
     target: { value: "my new known password" },
   });
   expect(
-    screen.getByRole("button", { name: "Save HERMES password" }),
+    screen.getByRole("button", { name: "Save Anamnesis password" }),
   ).toBeDisabled();
-  fireEvent.change(screen.getByLabelText("Confirm new HERMES password"), {
+  fireEvent.change(screen.getByLabelText("Confirm new Anamnesis password"), {
     target: { value: "my new known password" },
   });
-  fireEvent.click(screen.getByRole("button", { name: "Save HERMES password" }));
+  fireEvent.click(
+    screen.getByRole("button", { name: "Save Anamnesis password" }),
+  );
   await waitFor(() =>
     expect(bridge.createCredentials).toHaveBeenCalledWith(
       "my new known password",
@@ -375,21 +413,21 @@ it("requires explicit consent before resetting saved sign-ins", () => {
   );
   fireEvent.click(
     screen.getByRole("button", {
-      name: "Forgot your HERMES password? Reset saved sign-ins",
+      name: "Forgot your Anamnesis password? Reset saved sign-ins",
     }),
   );
-  fireEvent.change(screen.getByLabelText("New HERMES password"), {
+  fireEvent.change(screen.getByLabelText("New Anamnesis password"), {
     target: { value: "another known password" },
   });
-  fireEvent.change(screen.getByLabelText("Confirm new HERMES password"), {
+  fireEvent.change(screen.getByLabelText("Confirm new Anamnesis password"), {
     target: { value: "another known password" },
   });
   expect(
-    screen.getByRole("button", { name: "Save HERMES password" }),
+    screen.getByRole("button", { name: "Save Anamnesis password" }),
   ).toBeDisabled();
   fireEvent.click(screen.getByRole("checkbox"));
   expect(
-    screen.getByRole("button", { name: "Save HERMES password" }),
+    screen.getByRole("button", { name: "Save Anamnesis password" }),
   ).toBeEnabled();
 });
 it("recovers only the selected local account after explicit confirmation", async () => {
@@ -427,7 +465,7 @@ it("reopens an archive, imports originals and reports failed verification", asyn
     setup_complete: true,
   });
   vi.mocked(bridge.health).mockResolvedValue(health);
-  const location = { path: "/Volumes/Fixtures/HERMES", id: "archive-id" };
+  const location = { path: "/Volumes/Fixtures/Anamnesis", id: "archive-id" };
   vi.mocked(bridge.chooseArchive).mockResolvedValue({
     state: "ready",
     location,

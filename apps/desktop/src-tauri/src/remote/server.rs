@@ -97,7 +97,7 @@ impl Remote {
         if request.uri().query().is_some() {
             return problem(
                 StatusCode::BAD_REQUEST,
-                "Use the HERMES page to submit your question.",
+                "Use the Anamnesis page to submit your question.",
             );
         }
         match (request.method(), request.uri().path()) {
@@ -117,7 +117,7 @@ impl Remote {
         if !header_is(request.headers(), header::ORIGIN, &self.origin) {
             return problem(
                 StatusCode::FORBIDDEN,
-                "Submit questions from the HERMES page.",
+                "Submit questions from the Anamnesis page.",
             );
         }
         if !header_is(request.headers(), header::CONTENT_TYPE, "application/json") {

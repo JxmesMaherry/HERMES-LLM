@@ -70,7 +70,7 @@ export default function ArchiveConversations({
       <h2>Imported conversations</h2>
       <p>
         Select your provider’s data export ZIP or its conversation JSON files.
-        HERMES reads them locally and saves the conversations to this drive.
+        Anamnesis reads them locally and saves the conversations to this drive.
       </p>
       <div className="button-row">
         {(["chatgpt", "claude"] as const).map((provider) => (

@@ -393,7 +393,7 @@ export default function Chat({
           {messages.map((m, i) => (
             <article key={i} className={`message ${m.role}`}>
               <div className="message-role">
-                {m.role === "user" ? "YOU" : "HERMES"}
+                {m.role === "user" ? "YOU" : "Anamnesis"}
                 {m.role === "assistant" && <span>LOCAL AI</span>}
               </div>
               <div className="prose">

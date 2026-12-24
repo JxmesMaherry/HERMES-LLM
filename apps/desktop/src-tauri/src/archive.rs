@@ -28,7 +28,9 @@ use std::{
 };
 use uuid::Uuid;
 
+// The format identifier belongs to the on-disk schema, independent of the product name.
 const FORMAT: &str = "hermes-archive";
+const ARCHIVE_FOLDER: &str = "Anamnesis";
 const VERSION: u32 = 1;
 const MARKER: &str = "archive.json";
 const CATALOGUE: &str = "catalogue.json";
@@ -227,7 +229,7 @@ fn read_manifest(dir: &Dir) -> Result<Manifest> {
     let manifest: Manifest = read_json(dir, MARKER, 4096)?;
     if manifest.format != FORMAT || manifest.version != VERSION || manifest.id.is_nil() {
         return Err(message(
-            "This folder uses an unsupported HERMES archive format.",
+            "This folder uses an unsupported Anamnesis archive format.",
         ));
     }
     Ok(manifest)
@@ -287,7 +289,7 @@ impl Location {
             || app_data.starts_with(&folder)
         {
             return Err(message(
-                "Choose a dedicated archive location outside HERMES application data.",
+                "Choose a dedicated archive location outside Anamnesis application data.",
             ));
         }
         let location = if create {
@@ -306,15 +308,20 @@ impl Location {
     fn create(parent: &Path) -> Result<Self> {
         let parent = parent.canonicalize()?;
         let parent_dir = ambient_directory(&parent)?;
-        match private_dir(&parent_dir, "HERMES") {
+        if let Ok(legacy) = open_directory(&parent_dir, "HERMES") {
+            if legacy.symlink_metadata(MARKER).is_ok() {
+                return Err(message("This drive already has a HERMES archive. Choose Open existing archive and select that folder, or choose another location."));
+            }
+        }
+        match private_dir(&parent_dir, ARCHIVE_FOLDER) {
             Err(crate::error::Error::Io(e)) if e.kind() == ErrorKind::AlreadyExists => {
                 return Err(message(
-                    "This folder already contains a HERMES item. Use Open existing archive to select a valid archive, or choose a different parent folder.",
+                    "This folder already contains an Anamnesis item. Use Open existing archive to select a valid archive, or choose a different parent folder.",
                 ));
             }
             other => other?,
         }
-        let dir = open_directory(&parent_dir, "HERMES")?;
+        let dir = open_directory(&parent_dir, ARCHIVE_FOLDER)?;
         let id = Uuid::new_v4();
         private_dir(&dir, ORIGINALS)?;
         new_file(&dir, LOCK)?.sync_all()?;
@@ -340,7 +347,7 @@ impl Location {
             4096,
         )?;
         Ok(Self {
-            path: parent.join("HERMES"),
+            path: parent.join(ARCHIVE_FOLDER),
             id,
         })
     }
@@ -442,7 +449,7 @@ impl Archive {
         }
         let dir = ambient_directory(&location.path)?;
         if read_manifest(&dir)?.id != location.id {
-            return Err(message("This folder contains a different HERMES archive. Open it explicitly to switch archives."));
+            return Err(message("This folder contains a different Anamnesis archive. Open it explicitly to switch archives."));
         }
         let lock = ArchiveLock::acquire(&dir, access)?;
         let originals = open_directory(&dir, ORIGINALS)?;
@@ -591,8 +598,12 @@ mod tests {
         fs::write(&file, "Revised account of the invented case.").unwrap();
         assert_eq!(first.import(&[file]).unwrap().added, 1);
 
+        assert_eq!(first.path.file_name().unwrap(), "Anamnesis");
+        // An existing archive can still use the old folder name on the next Mac.
         let new_path = next_disk.path().join("HERMES");
         fs::rename(&first.path, &new_path).unwrap();
+        assert!(Location::select(next_disk.path(), home.path(), &next_app, true).is_err());
+        assert!(!next_disk.path().join("Anamnesis").exists());
         assert!(matches!(first.clone().status(), Status::Unavailable { .. }));
         assert!(!first.path.exists());
 
@@ -655,9 +666,9 @@ mod tests {
         assert!(Archive::open(&location, Access::Write).is_ok());
 
         let incomplete = tempfile::tempdir().unwrap();
-        fs::create_dir(incomplete.path().join("HERMES")).unwrap();
+        fs::create_dir(incomplete.path().join("Anamnesis")).unwrap();
         assert!(Location::create(incomplete.path()).is_err());
-        assert!(!incomplete.path().join("HERMES").join(MARKER).exists());
+        assert!(!incomplete.path().join("Anamnesis").join(MARKER).exists());
     }
 
     #[cfg(unix)]

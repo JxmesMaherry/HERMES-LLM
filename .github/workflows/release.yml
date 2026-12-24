@@ -45,18 +45,18 @@ jobs:
         run: |
           version=$(node -p "require('./package.json').version")
           bundle=apps/desktop/src-tauri/target/aarch64-apple-darwin/release/bundle
-          app="$bundle/macos/HERMES-LLM.app"
-          dmg=$(find "$bundle/dmg" -maxdepth 1 -name '*.dmg' -print -quit)
-          test -n "$dmg" && test -s "$dmg"
+          app="$bundle/macos/Anamnesis.app"
+          dmg="$bundle/dmg/Anamnesis_${version}_aarch64.dmg"
+          test -s "$dmg"
           scripts/verify-bundle.sh "$app" "$dmg"
           mkdir -p .artifacts
-          cp "$dmg" ".artifacts/HERMES-LLM_${version}_aarch64.dmg"
+          cp "$dmg" ".artifacts/Anamnesis_${version}_aarch64.dmg"
           (cd .artifacts && shasum -a 256 *.dmg > SHA256SUMS.txt)
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: HERMES-LLM-macOS-aarch64
+          name: Anamnesis-macOS-aarch64
           path: |
-            .artifacts/HERMES-LLM_*_aarch64.dmg
+            .artifacts/Anamnesis_*_aarch64.dmg
             .artifacts/SHA256SUMS.txt
           # The staging directory is hidden; upload only these two distribution files.
           include-hidden-files: true
@@ -78,5 +78,5 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name HERMES-LLM-macOS-aarch64 --dir .artifacts
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name Anamnesis-macOS-aarch64 --dir .artifacts
           ./scripts/publish-release.sh "$GITHUB_REF_NAME" .artifacts

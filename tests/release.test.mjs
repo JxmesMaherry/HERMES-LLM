@@ -10,7 +10,7 @@ import { spawnSync } from "node:child_process";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const version = JSON.parse(readFileSync(join(root, "package.json"))).version;
 const tag = `v${version}`;
-const dmg = `HERMES-LLM_${version}_aarch64.dmg`;
+const dmg = `Anamnesis_${version}_aarch64.dmg`;
 
 function fixture(t, mode = "fresh", badHash = false) {
   const dir = mkdtempSync(join(tmpdir(), "hermes-publish-test-"));

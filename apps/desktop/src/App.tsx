@@ -174,11 +174,15 @@ export default function App() {
     <div className="app-shell">
       <aside className="sidebar">
         <div className="brand">
-          <span className="brand-symbol">
-            H<span>✦</span>
-          </span>
+          <img
+            className="brand-symbol"
+            src={
+              new URL("../src-tauri/icons/128x128.png", import.meta.url).href
+            }
+            alt=""
+          />
           <div>
-            HERMES<span>LOCAL INTELLIGENCE</span>
+            Anamnesis<span>LOCAL INTELLIGENCE</span>
           </div>
         </div>
         <p className="sidebar-caption">WORKSPACE</p>
@@ -220,13 +224,13 @@ export default function App() {
               <span>Under your control.</span>
             </div>
           </div>
-          <span className="version">HERMES-LLM · v{version}</span>
+          <span className="version">Anamnesis · v{version}</span>
         </div>
       </aside>
       <main>
         <div className="topbar">
           <span>
-            HERMES /{" "}
+            Anamnesis /{" "}
             <strong>
               {page === "knowledge"
                 ? "Library"
@@ -251,15 +255,17 @@ export default function App() {
             <ShieldCheck size={18} />
             <span>
               {vaultStatus.exists
-                ? "Unlock HERMES with the password you chose in the app."
-                : "Choose your HERMES password to protect saved local sign-ins. No Keychain access is used."}
+                ? "Unlock Anamnesis with the password you chose in the app."
+                : "Choose your Anamnesis password to protect saved local sign-ins. No Keychain access is used."}
             </span>
             <Button
               secondary
               disabled={!!busy}
               onClick={() => setPasswordOpen(true)}
             >
-              {vaultStatus.exists ? "Unlock HERMES" : "Set HERMES password"}
+              {vaultStatus.exists
+                ? "Unlock Anamnesis"
+                : "Set Anamnesis password"}
             </Button>
           </div>
         )}
@@ -285,7 +291,7 @@ export default function App() {
         <div className={`content ${page === "chat" ? "chat-content" : ""}`}>
           {!props ? (
             <div className="empty">
-              <h1>HERMES-LLM</h1>
+              <h1>Anamnesis</h1>
               <p>
                 {error
                   ? "Launch the native desktop application to connect your local workspace."

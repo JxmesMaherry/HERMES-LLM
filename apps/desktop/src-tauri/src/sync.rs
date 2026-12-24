@@ -311,7 +311,7 @@ async fn wait_processed(api: &Api, id: &str, limit: Duration) -> Result<()> {
             let status = Api::json(api.get(&format!("/api/v1/files/{id}/process/status"))).await?;
             match status["status"].as_str() {
                 Some("completed") => return Ok(()),
-                Some("failed") => return Err(message("Text extraction or embedding failed. A scanned PDF may need OCR outside HERMES. Check local backend logs.")),
+                Some("failed") => return Err(message("Text extraction or embedding failed. A scanned PDF may need OCR outside Anamnesis. Check local backend logs.")),
                 Some("pending" | "processing") => {},
                 _ => return Err(message("Unexpected processing status; verify Open WebUI v0.13.5.")),
             }

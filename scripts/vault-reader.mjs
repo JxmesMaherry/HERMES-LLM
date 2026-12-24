@@ -1,4 +1,4 @@
-// Shared source CLI helper. Own HERMES password only; no macOS Keychain access.
+// Shared source CLI helper. Own Anamnesis password only; no macOS Keychain access.
 import { spawn } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -8,9 +8,9 @@ async function passwordPrompt() {
   if (process.env.HERMES_PASSWORD) return process.env.HERMES_PASSWORD;
   if (!process.stdin.isTTY || !process.stdin.setRawMode)
     throw new Error(
-      "Use an interactive Terminal for your HERMES password, or explicitly supply HERMES_PASSWORD for a local automation.",
+      "Use an interactive Terminal for your Anamnesis password, or explicitly supply HERMES_PASSWORD for a local automation.",
     );
-  process.stderr.write("Your HERMES password (not your Mac password): ");
+  process.stderr.write("Your Anamnesis password (not your Mac password): ");
   return new Promise((accept, reject) => {
     let value = "";
     const wasRaw = process.stdin.isRaw;
@@ -29,7 +29,7 @@ async function passwordPrompt() {
           return;
         }
         if (char === "\u0003" || char === "\u0004") {
-          finish(new Error("HERMES unlock cancelled."));
+          finish(new Error("Anamnesis unlock cancelled."));
           return;
         }
         if (char === "\u007f" || char === "\b") {
@@ -46,17 +46,18 @@ async function passwordPrompt() {
 }
 export async function readVaultValue(kind, configDir, port) {
   if (!["token", "backend-secret"].includes(kind))
-    throw new Error("Invalid HERMES helper action.");
+    throw new Error("Invalid Anamnesis helper action.");
   if (!existsSync(join(configDir, "credentials.vault")))
     throw new Error(
-      "Open HERMES and choose your HERMES password first. Existing books and accounts do not need deleting.",
+      "Open Anamnesis and choose your Anamnesis password first. Existing books and accounts do not need deleting.",
     );
   const base = join(root, "apps/desktop/src-tauri/target");
   const candidates = [
     process.env.HERMES_CLI_BIN,
-    join(base, "aarch64-apple-darwin/release/hermes-llm"),
-    join(base, "release/hermes-llm"),
-    join(base, "debug/hermes-llm"),
+    join(base, "aarch64-apple-darwin/release/anamnesis"),
+    join(base, "release/anamnesis"),
+    join(base, "debug/anamnesis"),
+    "/Applications/Anamnesis.app/Contents/MacOS/anamnesis",
     "/Applications/HERMES-LLM.app/Contents/MacOS/hermes-llm",
   ].filter(Boolean);
   const binary = candidates.find((file) => {
@@ -68,7 +69,7 @@ export async function readVaultValue(kind, configDir, port) {
   });
   if (!binary)
     throw new Error(
-      "Build the updated HERMES app (npm run dmg or npm run desktop) before using its encrypted-vault CLI helper.",
+      "Build the updated Anamnesis app (npm run dmg or npm run desktop) before using its encrypted-vault CLI helper.",
     );
   const password = await passwordPrompt();
   return new Promise((accept, reject) => {
@@ -81,7 +82,7 @@ export async function readVaultValue(kind, configDir, port) {
     let error = "";
     const timeout = setTimeout(() => {
       child.kill();
-      reject(new Error("HERMES vault helper timed out."));
+      reject(new Error("Anamnesis vault helper timed out."));
     }, 30_000);
     child.stdout.on("data", (data) => {
       output += data;
@@ -93,14 +94,14 @@ export async function readVaultValue(kind, configDir, port) {
     });
     child.on("error", () => {
       clearTimeout(timeout);
-      reject(new Error("Could not launch the HERMES vault helper."));
+      reject(new Error("Could not launch the Anamnesis vault helper."));
     });
     child.on("close", (code) => {
       clearTimeout(timeout);
       if (code !== 0)
         reject(
           new Error(
-            error.trim() || "HERMES password did not unlock the vault.",
+            error.trim() || "Anamnesis password did not unlock the vault.",
           ),
         );
       else accept(output.trim());
@@ -120,7 +121,7 @@ if (
   )
     .then((value) => process.stdout.write(value))
     .catch((error) => {
-      console.error(`HERMES: ${error.message}`);
+      console.error(`Anamnesis: ${error.message}`);
       process.exitCode = 1;
     });
 }

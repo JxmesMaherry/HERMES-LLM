@@ -226,7 +226,7 @@ impl LocalOllama<'_> {
         }
         let info: Value = response.json().await?;
         if !is_local_model(&info) {
-            return Err(message("HERMES could not confirm that the selected model runs locally. Choose an installed local Ollama model."));
+            return Err(message("Anamnesis could not confirm that the selected model runs locally. Choose an installed local Ollama model."));
         }
         Ok(info)
     }

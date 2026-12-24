@@ -79,7 +79,7 @@ pub fn run_cli() -> bool {
         return false;
     };
     if let Err(error) = cli(mode, &args[1..]) {
-        eprintln!("HERMES remote access: {error}");
+        eprintln!("Anamnesis remote access: {error}");
         std::process::exit(1);
     }
     true
@@ -93,7 +93,7 @@ fn cli(mode: &str, args: &[String]) -> Result<()> {
             if options.is_empty() || options == ["--semantic"] =>
         {
             let origin = enable(&home, &root, hostname, owner, model, !options.is_empty())?;
-            println!("HERMES is configured to run in the background when you log in.");
+            println!("Anamnesis is configured to run in the background when you log in.");
             println!(
                 "Run: tailscale serve --bg --https={HTTPS_PORT} http://127.0.0.1:{LOOPBACK_PORT}"
             );
@@ -105,7 +105,7 @@ fn cli(mode: &str, args: &[String]) -> Result<()> {
             agent.stop()?;
             remove_if_present(&agent.path)?;
             remove_if_present(&root.join(CONFIG_FILE))?;
-            println!("HERMES remote access is disabled.");
+            println!("Anamnesis remote access is disabled.");
             Ok(())
         }
         ("--remote-serve", []) => {
@@ -138,12 +138,18 @@ fn load(root: &Path) -> Result<Option<Settings>> {
     Ok(Some(settings))
 }
 
-pub(crate) fn matches_archive(root: &Path, hostname: &str, owner: &str) -> Result<bool> {
+pub(crate) fn matches_archive(
+    home: &Path,
+    root: &Path,
+    hostname: &str,
+    owner: &str,
+) -> Result<bool> {
     let Some(settings) = load(root)? else {
         return Ok(false);
     };
     Ok(settings.hostname == hostname
         && settings.owner == owner
+        && LaunchAgent::new(home, LABEL)?.current(&launch_plist(&env::current_exe()?)?)?
         && crate::archive::Location::load(root)?
             .is_some_and(|archive| archive.id() == settings.archive_id))
 }
@@ -204,7 +210,7 @@ struct LaunchPlist<'a> {
 fn launch_plist(executable: &Path) -> Result<Vec<u8>> {
     let executable = executable
         .to_str()
-        .ok_or_else(|| message("The HERMES app path is invalid."))?;
+        .ok_or_else(|| message("The Anamnesis app path is invalid."))?;
     let mut output = Vec::new();
     plist::to_writer_xml(
         &mut output,
@@ -234,7 +240,7 @@ mod tests {
 
     #[test]
     fn launch_agent_uses_an_absolute_app_argument_and_restarts_at_login() {
-        let executable = "/Applications/Hermes & Research.app/Contents/MacOS/hermes-llm";
+        let executable = "/Applications/Anamnesis & Research.app/Contents/MacOS/anamnesis";
         let xml = launch_plist(Path::new(executable)).unwrap();
         let value: plist::Value = plist::from_bytes(&xml).unwrap();
         let config = value.as_dictionary().unwrap();
