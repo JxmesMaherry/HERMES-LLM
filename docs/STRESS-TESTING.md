@@ -1,12 +1,12 @@
-# Stress testing HERMES with programming textbooks
+# Stress testing Anamnesis with programming textbooks
 
-Start with the 4B model on a 16 GB Mac, a 4,096-token context, and one concurrent client. Wait for all eight textbooks to finish indexing. Keep HERMES open to observe responsiveness, and use a second Terminal window for monitoring. This runner requires Node.js 22.12+; it is a developer tool rather than a packaged-app prerequisite.
+Start with the 4B model on a 16 GB Mac, a 4,096-token context, and one concurrent client. Wait for all eight textbooks to finish indexing. Keep Anamnesis open to observe responsiveness, and use a second Terminal window for monitoring. This runner requires Node.js 22.12+; it is a developer tool rather than a packaged-app prerequisite.
 
 The runner never downloads models, changes service settings, starts another model runtime, syncs files or deletes indexed content. Requests use direct loopback HTTP; environment proxies are bypassed. Default runs stop after three errors, have per-request and whole-run time limits, and support Ctrl-C cancellation.
 
 ## 1. Check the current system
 
-Run from your HERMES repository:
+Run from your Anamnesis repository:
 
 ```sh
 ./scripts/doctor.sh
@@ -24,7 +24,7 @@ node scripts/stress-test.mjs --target ollama --requests 3 --dry-run
 node scripts/stress-test.mjs --knowledge --requests 3 --dry-run
 ```
 
-Dry-run makes no network requests and asks for no password. It reports model, endpoint, context, request count and case IDs. The knowledge test uses the KB currently selected in HERMES Settings. It never automatically chooses a different KB.
+Dry-run makes no network requests and asks for no password. It reports model, endpoint, context, request count and case IDs. The knowledge test uses the KB currently selected in Anamnesis Settings. It never automatically chooses a different KB.
 
 ## 3. Measure Ollama alone
 
@@ -42,10 +42,10 @@ To measure a cold start, quit unrelated model work, then use `--warmup 0`. The r
 
 ## 4. Exercise your eight-book knowledge base
 
-Make sure HERMES is signed in and the correct KB is selected:
+Make sure Anamnesis is signed in and the correct KB is selected:
 
 ```sh
-# Smoke test: same authenticated chat API and collection format as HERMES.
+# Smoke test: same authenticated chat API and collection format as Anamnesis.
 node scripts/stress-test.mjs --knowledge --requests 3 --concurrency 1 --tokens 256
 
 # Longer serial retrieval test.
@@ -61,7 +61,7 @@ Concurrent HTTP clients may be queued by Ollama. The script does not change `OLL
 
 ## Authentication
 
-The default is the session inside HERMES's encrypted local vault. The runner asks once in Terminal for **the HERMES password you chose**, using hidden input. The Rust helper decrypts the credential vault for this invocation. No Keychain or Mac password is requested. Create the password and connect your account in the app first. See [passwords](PASSWORDS.md).
+The default is the session inside Anamnesis's encrypted local vault. The runner asks once in Terminal for **the Anamnesis password you chose**, using hidden input. The Rust helper decrypts the credential vault for this invocation. No Keychain or Mac password is requested. Create the password and connect your account in the app first. See [passwords](PASSWORDS.md).
 
 If you prefer a temporary token, obtain a **local Open WebUI** API key from its Account settings (administrator API-key settings may need enabling). In the standard macOS zsh shell:
 
@@ -103,7 +103,7 @@ node scripts/stress-test.mjs --knowledge --cases /tmp/my-textbook-cases.json --r
 
 `--show-answers` prints answers locally for manual checking; it may reveal private excerpts in your terminal. Without it, only metrics/case IDs are printed. Inspect source titles, the relevant passages and any claimed page numbers against the original books. Page numbers are not always available in extraction metadata; the model should state that instead of inventing them.
 
-Also try these prompts in HERMES Chat with **Use knowledge base** enabled:
+Also try these prompts in Anamnesis Chat with **Use knowledge base** enabled:
 
 1. “Find the treatment of binary search in two indexed books. Name each source and compare their stated preconditions. Say explicitly if two sources are unavailable.”
 2. “Compare two books’ recursion examples. Cite short supporting passages and separate source facts from your own explanation.”
@@ -140,12 +140,12 @@ Exit code 0 means all requested measured checks passed. Exit code 1 indicates fa
 In separate terminals while a run is active:
 
 ```sh
-# Only HERMES's managed backend; Ctrl-C stops monitoring.
+# Only Anamnesis's managed backend; Ctrl-C stops monitoring.
 hermes_container_id="$(docker ps -q --filter label=com.docker.compose.project=hermes-llm --filter label=com.docker.compose.service=open-webui)"
 if [ -n "$hermes_container_id" ]; then
   docker stats "$hermes_container_id"
 else
-  echo 'HERMES backend is not running.'
+  echo 'Anamnesis backend is not running.'
 fi
 
 # macOS memory-pressure snapshot and swap allocation.

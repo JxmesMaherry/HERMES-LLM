@@ -1,7 +1,7 @@
 # Portable archive preview
 
 The Archive page keeps original documents, imported conversations and saved
-memories in a HERMES folder you can move between Macs. It works without an Ollama model or Open WebUI
+memories in an Anamnesis folder you can move between Macs. It works without an Ollama model or Open WebUI
 sign-in. The archive relies on your drive's encryption for protection at rest.
 
 ## Create and verify an archive
@@ -9,11 +9,11 @@ sign-in. The archive relies on your drive's encryption for protection at rest.
 1. Connect and unlock your encrypted external drive. See
    [Apple's guide to encrypted disk formats](https://support.apple.com/guide/disk-utility/file-system-formats-dsku19ed921c/mac).
    For a trial, a dedicated folder with sample files is enough.
-2. Open **Archive → Create archive** in the HERMES development build. Select
-   the mounted drive or a folder on that drive. HERMES creates a subfolder
-   called `HERMES` and checks for an existing item before writing.
+2. Open **Archive → Create archive** in the Anamnesis development build. Select
+   the mounted drive or a folder on that drive. Anamnesis creates a subfolder
+   called `Anamnesis` and checks for an existing item before writing.
 3. Select **Import documents**. Choose up to 100 PDFs, text files or Markdown
-   files per batch, up to 50 MiB each. HERMES copies each file, leaving the
+   files per batch, up to 50 MiB each. Anamnesis copies each file, leaving the
    source in place. The same filename and contents count as an existing
    original. Changed contents keep a second copy.
 4. Choose **Verify archive** to check documents, conversation snapshots and
@@ -26,9 +26,9 @@ sign-in. The archive relies on your drive's encryption for protection at rest.
    keep your exports in a private location. See the official
    [ChatGPT export guide](https://help.openai.com/en/articles/7260999-exporting-your-chatgpt-history-and-data)
    and [Claude export guide](https://support.claude.com/en/articles/9450526-export-your-claude-data).
-2. Open your SSD archive in HERMES. Under **Imported conversations**, select
+2. Open your SSD archive in Anamnesis. Under **Imported conversations**, select
    **Import ChatGPT export** or **Import Claude export**. Pick the data export
-   ZIP or select the conversation JSON files. HERMES reads
+   ZIP or select the conversation JSON files. Anamnesis reads
    `conversations.json` and numbered files such as `conversations-000.json`
    inside ZIPs. If a bundle contains a second ZIP, open that ZIP or select
    its extracted JSON files directly.
@@ -38,9 +38,9 @@ sign-in. The archive relies on your drive's encryption for protection at rest.
    Changed records keep a new snapshot alongside the previous one.
 
 ChatGPT transcripts follow the branch selected when the export was created.
-If the export has no branch selected and only one branch exists, HERMES
+If the export has no branch selected and only one branch exists, Anamnesis
 shows that branch. Claude transcripts show messages in export order.
-HERMES retains each conversation's original JSON record, including branches
+Anamnesis retains each conversation's original JSON record, including branches
 or content that the transcript cannot display. ZIPs are read locally.
 Attachments, separate account files, HTML-only exports and provider memory
 settings are outside this importer. Retain the original provider exports if
@@ -82,43 +82,43 @@ them and are available in the Archive screen.
    identifies text recognized from a scan. **Open original document** opens
    the archived copy in the Mac's default viewer.
 
-HERMES uses Apple's local OCR for image-only PDF pages and for scans with a
+Anamnesis uses Apple's local OCR for image-only PDF pages and for scans with a
 short embedded header. It keeps PDF page numbers and preserves the original
 files. Check recognized names, dates and figures against the scan.
 [Apple Vision text recognition](https://developer.apple.com/documentation/vision/recognizing-text-in-images)
 
 The first question builds the index and runs any needed OCR. Initial OCR
-and embedding can take longer on a large archive. HERMES reuses the
+and embedding can take longer on a large archive. Anamnesis reuses the
 in-memory index and embedding cache for later questions, and updates the
-index after archive changes. If the embedding model is unavailable, HERMES
+index after archive changes. If the embedding model is unavailable, Anamnesis
 reports that the answer used keyword search. OCR and keyword search work
 with the standard local chat model.
 
 This preview indexes up to 128 MiB of passage text and titles per session,
 up to 4 MiB per item and the first 2,500 pages per PDF. Semantic search
 covers up to 4,096 passages per session. Keyword search covers the full
-index, and HERMES shows partial coverage. Each answer receives at most six
+index, and Anamnesis shows partial coverage. Each answer receives at most six
 passages. The index, questions, answers and citations stay in the running
-HERMES session. Write each question so it can stand on its own.
+Anamnesis session. Write each question so it can stand on its own.
 
 ## Move the archive or restore a copy
 
 For scheduled snapshots and recovery after a drive failure, see [automatic encrypted SSD backups](BACKUPS.md). To move the working drive:
 
-1. Wait for archive operations to finish, quit HERMES and make a separate
-   encrypted backup of the entire `HERMES` folder, including hidden files.
+1. Wait for archive operations to finish, quit Anamnesis and make a separate
+   encrypted backup of the entire `Anamnesis` folder, including hidden files.
    Eject the drive through Finder.
-2. On the replacement Mac, install a HERMES build that supports the archive.
+2. On the replacement Mac, install an Anamnesis build that supports the archive.
    Connect and unlock the drive, then choose **Archive → Open existing archive**
-   and select its `HERMES` folder. The same procedure opens a restored copy.
+   and select its `Anamnesis` folder (or `HERMES` on an older SSD). For a restored copy, select the recovery folder containing `archive.json`.
 3. Choose **Verify archive**. Compare the document and snapshot counts
    with the previous Mac or backup, and open a saved memory and its source
    before relying on the copy.
 
 If the drive is disconnected or the path now contains a different archive,
-HERMES reports it as unavailable. Once connected, use **Check drive** or
+Anamnesis reports it as unavailable. Once connected, use **Check drive** or
 open the archive at its new path. Archive operations are designed for
-directly attached storage. HERMES allows concurrent reads and coordinates
+directly attached storage. Anamnesis allows concurrent reads and coordinates
 writes with an exclusive lock. Avoid syncing the live folder with cloud
 drives or opening it over a network share.
 
@@ -126,7 +126,7 @@ drives or opening it over a network share.
 
 - `archive.json` records the format version, archive ID and creation time.
 - `catalogue.json` records the original names, fingerprints, byte lengths and
-  import dates. It is plain JSON and travels with the files. HERMES uses it as
+  import dates. It is plain JSON and travels with the files. Anamnesis uses it as
   the reference for verification. Keep separate backup copies to detect a
   rollback or loss of the catalogue itself.
 - `Originals/<document-version-id>/<filename>` holds the original bytes.
@@ -134,11 +134,11 @@ drives or opening it over a network share.
   `Conversations/<sha256>.json` contains each readable transcript and its
   source record. These are ordinary JSON files you can read independently.
 - `memory.json` contains saved memories, their revisions and links to source
-  snapshots. HERMES creates it when you first save a memory.
+  snapshots. Anamnesis creates it when you first save a memory.
 - `.archive.lock` is used to coordinate access. Keep it with the archive.
 
 An interrupted import may leave a staged or unlisted copy on the drive.
-HERMES verifies a previously written original before reusing it on retry.
+Anamnesis verifies a previously written original before reusing it on retry.
 If the drive fills up or the catalogue update fails, free space and retry the
 same selection. Preserve the archive before investigating any reported
 integrity error.

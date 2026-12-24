@@ -1,6 +1,6 @@
 # Architecture
 
-HERMES is a macOS desktop client with a separately managed local backend.
+Anamnesis is a macOS desktop client with a separately managed local backend.
 
 | Layer | Responsibility | Location |
 | --- | --- | --- |
@@ -12,7 +12,7 @@ HERMES is a macOS desktop client with a separately managed local backend.
 ## Native modules
 
 - `config.rs`: validated preferences and atomic mode-0600 writes.
-- `credentials.rs`: an Argon2id/XChaCha20-Poly1305 encrypted local vault, user-chosen HERMES password and session caching.
+- `credentials.rs`: an Argon2id/XChaCha20-Poly1305 encrypted local vault, user-chosen Anamnesis password and session caching.
 - `services.rs`: known Docker binary paths, daemon checks, explicit command arguments, lifecycle and readiness timeouts.
 - `api.rs`: authenticated Open WebUI calls, local Ollama model management, chat SSE decoder and history validation.
 - `sync.rs`: bounded filesystem scan, capability-relative document access, manifests, upstream diff, asynchronous processing and cleanup.
@@ -54,9 +54,9 @@ The app does not delete empty directories: upstream directory cleanup can remove
 
 Application data: `~/Library/Application Support/com.jxmesmaherry.hermesllm/`. Files include `config.json`, copied `compose.yaml`, `conversations.json`, `sync-attempt.json`, and `sync-success.json`. User data is never written inside the installed `.app` or repository.
 
-Credentials are encrypted in `credentials.vault` in the application data directory. The user chooses a HERMES password; no macOS Keychain API is called. The existing backend secret can be recovered from the labelled managed container without changing it. Per-port sessions are encrypted alongside it. Plain preferences contain no passwords or API tokens. Open WebUI stores its own data in `hermes-llm-open-webui-data`.
+Credentials are encrypted in `credentials.vault` in the application data directory. The user chooses an Anamnesis password; no macOS Keychain API is called. The existing backend secret can be recovered from the labelled managed container without changing it. Per-port sessions are encrypted alongside it. Plain preferences contain no passwords or API tokens. Open WebUI stores its own data in `hermes-llm-open-webui-data`.
 
-Closing HERMES leaves services running. Explicit Stop uses `docker compose stop`; it does not call `down -v`, prune, remove models or delete documents. Restart recreates only the managed backend container with current settings and the same volume. Focus and 30-second status checks recover after sleep without automatically restarting failed services.
+Closing Anamnesis leaves services running. Explicit Stop uses `docker compose stop`; it does not call `down -v`, prune, remove models or delete documents. Restart recreates only the managed backend container with current settings and the same volume. Focus and 30-second status checks recover after sleep without automatically restarting failed services.
 
 ## Official references
 

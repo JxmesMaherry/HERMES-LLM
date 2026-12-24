@@ -1,6 +1,6 @@
 # Approved archive sharing over MCP
 
-HERMES shares individual copies chosen in the Mac app. Use **Archive →
+Anamnesis shares individual copies chosen in the Mac app. Use **Archive →
 Approved sharing → Review new copy** to enter an approved passage. From an
 SSD Archive answer, open a citation and choose **Review passage for sharing**
 to start with that excerpt. Edit both fields to remove confidential details
@@ -18,7 +18,7 @@ shown in the app.
 | `Published/catalogue.json` | Read | The exact approved titles and passages with opaque IDs |
 | `Inbox/` | Write | Suggestions waiting for the owner's review |
 
-The server uses no HERMES settings, credentials, private indexes, originals,
+The server uses no Anamnesis settings, credentials, private indexes, originals,
 imported chat files, or private memory files. It takes no paths from assistant
 tool calls. For process-level isolation, run it with access only to the
 `Published` directory mounted read-only and the `Inbox` directory mounted
@@ -28,7 +28,7 @@ mounts.
 
 The tools are `search_approved_archive`, `read_approved_passage`, and
 `suggest_memory`. Search uses words in approved copies. The suggestion tool
-returns `pending_review` and can refer to IDs of approved copies. In HERMES,
+returns `pending_review` and can refer to IDs of approved copies. In Anamnesis,
 choose **Refresh sharing → Review suggestion**, then edit and save the
 private memory or dismiss it. Saving a suggestion does not share it. The
 connector can hold up to 200 approved copies and 200 inbox entries.
@@ -48,12 +48,12 @@ restart Claude Desktop. Use your absolute Node executable path
 ```json
 {
   "mcpServers": {
-    "hermes-approved-archive": {
+    "anamnesis-approved-archive": {
       "command": "/opt/homebrew/bin/node",
       "args": [
         "/absolute/path/HERMES-LLM/apps/mcp/server.mjs",
         "--approved-dir",
-        "/Volumes/Hermes/HERMES/Approved",
+        "/Volumes/Anamnesis/Anamnesis/Approved",
         "--client",
         "Claude"
       ]
@@ -77,9 +77,9 @@ machine-specific files private. Run the plugin in a local desktop thread.
 ```json
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
-  "name": "hermes-approved-archive",
+  "name": "anamnesis-approved-archive",
   "version": "0.1.0",
-  "description": "Search approved HERMES archive copies and suggest memories"
+  "description": "Search approved Anamnesis archive copies and suggest memories"
 }
 ```
 
@@ -89,13 +89,13 @@ machine-specific files private. Run the plugin in a local desktop thread.
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
   "mcpServers": {
-    "hermes-approved-archive": {
+    "anamnesis-approved-archive": {
       "type": "stdio",
       "command": "/opt/homebrew/bin/node",
       "args": [
         "/absolute/path/HERMES-LLM/apps/mcp/server.mjs",
         "--approved-dir",
-        "/Volumes/Hermes/HERMES/Approved",
+        "/Volumes/Anamnesis/Anamnesis/Approved",
         "--client",
         "ChatGPT"
       ]
@@ -109,7 +109,7 @@ machine-specific files private. Run the plugin in a local desktop thread.
 
 ## Connect through the web
 
-Remote connectors use authenticated Streamable HTTP. The HERMES process
+Remote connectors use authenticated Streamable HTTP. The Anamnesis process
 listens on loopback. Route it through an HTTPS reverse proxy or supported
 private tunnel for the assistants you use. Configure your OAuth provider's
 authorization code flow with PKCE. It must support the client's registration
@@ -127,7 +127,7 @@ HERMES_MCP_ISSUER=https://identity.example.com \
 HERMES_MCP_JWKS=https://identity.example.com/.well-known/jwks.json \
 HERMES_MCP_SUBJECT=your-oauth-account-subject \
 HERMES_MCP_PORT=17739 \
-node apps/mcp/server.mjs --http --approved-dir '/Volumes/Hermes/HERMES/Approved'
+node apps/mcp/server.mjs --http --approved-dir '/Volumes/Anamnesis/Anamnesis/Approved'
 ```
 
 Proxy `/mcp` and `/.well-known/oauth-protected-resource/mcp` to the loopback

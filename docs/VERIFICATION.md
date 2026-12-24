@@ -1,6 +1,19 @@
 # Verification record
 
-Current password-based preview: **0.1.1**, 26 November 2026, Apple Silicon macOS. Source commits are now pushed to GitHub `main`; CI and a build-only installer workflow passed. The repository is now public and no tagged release has been published.
+## Anamnesis 0.2.0
+
+The local Apple Silicon release build produced `Anamnesis_0.2.0_aarch64.dmg`. The image mounted read-only with an Applications shortcut. The mounted app passed the bundle identity, version, ARM64, embedded resources, vault protocol, ad-hoc signature and DMG integrity checks. Each release build has its own checksum.
+
+- 17 desktop tests, 16 Node tests, 4 Python tests and 50 default Rust tests passed. The wizard tests simulate the native dialogs, Tailscale and background registration. The archive tests include reopening a folder with the previous HERMES name.
+- Three additional Rust tests ran separately. Apple Vision resolved a scanned page, local Qwen returned a citation to a synthetic document, and Restic from the mounted DMG backed up a test archive and restored it to a fresh profile on temporary APFS volumes.
+- The restore drill exported a recovery key, rejected a wrong key and preserved unrelated files. It checked original documents, both chat providers, memory revisions, sharing records, source links and an earlier snapshot.
+- Formatting, lint, type checking, Clippy and the npm dependency audit passed.
+
+The restore drill used one physical Mac. Test a clean Mac mini, removable-drive permissions, the login schedule, the actual Tailscale account and Safari on iOS before relying on this preview for client data. The live semantic embedding and optional Docker integration tests were outside this run. The app has no Apple notarization.
+
+## Historical HERMES-LLM 0.1.1 record
+
+The following notes describe the earlier password-based preview on 26 November 2026. The version numbers, checksums and publication status below refer to that review only.
 
 ## Executed checks
 

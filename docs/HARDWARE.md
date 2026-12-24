@@ -1,8 +1,8 @@
 # Mac hardware and local model guide
 
-Guidance checked on 26 November 2026. These are conservative engineering estimates for a single user running HERMES, Docker/Open WebUI and native Ollama. They are not measured benchmarks across the listed Macs. The development verification used a **16 GB M5 MacBook Air with `qwen3:4b-instruct`**, including real document retrieval.
+Guidance checked on 26 November 2026. These are conservative engineering estimates for a single user running Anamnesis, Docker/Open WebUI and native Ollama. They are not measured benchmarks across the listed Macs. The development verification used a **16 GB M5 MacBook Air with `qwen3:4b-instruct`**, including real document retrieval.
 
-Every workload level uses the same HERMES application and features. Choose by unified memory, model quantisation, desired context and sustained workload. A chip generation alone does not determine which models fit.
+Every workload level uses the same Anamnesis application and features. Choose by unified memory, model quantisation, desired context and sustained workload. A chip generation alone does not determine which models fit.
 
 ## Workload levels
 
@@ -28,12 +28,12 @@ Approximate downloads for the named Ollama tags:
 | --- | --- | --- |
 | `qwen3:0.6b` | 0.5 GB | Very small baseline; limited reasoning |
 | `qwen3:1.7b` | 1.4 GB | Lightweight experiments |
-| `qwen3:4b-instruct` | 2.5 GB | HERMES demonstration model; tested |
+| `qwen3:4b-instruct` | 2.5 GB | Anamnesis demonstration model; tested |
 | `qwen3:8b` | 5.2 GB | A useful next comparison when memory permits |
 | `qwen3:14b` | 9.3 GB | Prefer 32 GB for the complete stack |
 | `qwen3:30b` | 19 GB | MoE; the full weight set still needs memory despite fewer active parameters |
 | `qwen3:32b` | 20 GB | Larger dense model |
-| `llama3.3:70b` | 43 GB | Large quantised model; its licence differs from HERMES |
+| `llama3.3:70b` | 43 GB | Large quantised model; its licence differs from Anamnesis |
 
 These are the registry’s current quantised downloads, not required RAM totals. Different tags, Q8 and FP16 builds can be substantially larger. Reserve additional unified memory for **macOS + other apps + Docker + embeddings + model runtime + KV/context cache**. Do not allocate nearly all system RAM to Docker: Ollama runs outside Docker and shares the same physical memory.
 
@@ -51,4 +51,4 @@ For long textbooks, first test a known fact from each book and check the quoted 
 
 Allow **at least 30–50 GB free for a small-model starting installation**, and more for multiple models, many textbooks, Docker’s image/cache and backups. For repeated model experiments, 100 GB or more of free headroom is a practical planning allowance. These are estimates; source PDF size alone does not predict vector-store/cache growth. Inspect Docker Desktop’s disk usage and your Ollama model list before downloading more weights.
 
-The distributed DMG targets Apple Silicon (`aarch64`). Intel, Windows and Linux packages are not provided in the initial release. HERMES’s native app target is macOS 13+, while [Ollama currently requires macOS 14+](https://docs.ollama.com/macos), and [Docker Desktop supports its current and two previous major macOS releases](https://docs.docker.com/desktop/setup/install/mac-install/). Satisfy the strictest prerequisite; do not buy an older Mac based only on HERMES’s bundle minimum.
+The distributed DMG targets Apple Silicon (`aarch64`). Intel, Windows and Linux packages are not provided in the initial release. Anamnesis’s native app target is macOS 13+, while [Ollama currently requires macOS 14+](https://docs.ollama.com/macos), and [Docker Desktop supports its current and two previous major macOS releases](https://docs.docker.com/desktop/setup/install/mac-install/). Satisfy the strictest prerequisite; do not buy an older Mac based only on Anamnesis’s bundle minimum.

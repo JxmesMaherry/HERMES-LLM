@@ -1,6 +1,6 @@
-# Contributing to HERMES-LLM
+# Contributing to Anamnesis
 
-HERMES is an Apple Silicon macOS development preview. Start with the [README](README.md), [architecture](docs/ARCHITECTURE.md) and [development guide](docs/DEVELOPMENT.md). Use GitHub issues for reproducible bugs and focused feature proposals. For security concerns, follow the [security policy](docs/SECURITY.md) instead of opening a public issue.
+Anamnesis is an Apple Silicon macOS development preview. Start with the [README](README.md), [architecture](docs/ARCHITECTURE.md) and [development guide](docs/DEVELOPMENT.md). Use GitHub issues for reproducible bugs and focused feature proposals. For security concerns, follow the [security policy](docs/SECURITY.md) instead of opening a public issue.
 
 ## Run locally
 
@@ -11,7 +11,7 @@ npm ci
 npm run desktop
 ```
 
-Complete setup inside HERMES and choose your own password. Model downloads and live document uploads are explicit actions. Use invented, disposable documents when developing retrieval or sync changes; the public fixture is in `tests/fixtures/`.
+Complete setup inside Anamnesis and choose your own password. Model downloads and live document uploads are explicit actions. Use invented, disposable documents when developing retrieval or sync changes; the public fixture is in `tests/fixtures/`.
 
 ## Submit a change
 

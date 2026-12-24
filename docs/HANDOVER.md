@@ -1,4 +1,6 @@
-# Implementation handover
+# Historical handover for HERMES-LLM 0.1.1
+
+For Anamnesis, see [the current setup guide](MAC-MINI-SETUP.md) and [release notes](RELEASE-NOTES.md).
 
 HERMES-LLM 0.1.1 is a working local-first MVP. Its React interface uses Tauri 2 commands implemented in Rust. Native Ollama executes models; a pinned official Open WebUI container supplies authenticated chat, local embeddings, RAG and persistent knowledge storage. A user-password-protected encrypted vault holds credentials and the backend secret. The app bundles the Compose definition and licence notices and keeps writable data outside its `.app` bundle.
 

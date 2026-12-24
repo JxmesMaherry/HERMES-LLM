@@ -1,11 +1,11 @@
-# HERMES-LLM
+# Anamnesis
 
 **Private AI, on your Mac.**
 
-HERMES is a Tauri 2 desktop application that connects native Ollama to a local, authenticated Open WebUI backend. Choose a model, select a document folder, preview incremental changes, and chat with your own knowledge base. No paid AI account is required.
+Anamnesis is a Tauri 2 desktop application that connects native Ollama to a local, authenticated Open WebUI backend. Choose a model, select a document folder, preview incremental changes, and chat with your own knowledge base. No paid AI account is required.
 
 > Development preview · Apple Silicon · app minimum macOS 13+, subject to current Docker/Ollama requirements · ad-hoc signed, not notarized.
-> A release is available only after a maintainer runs the release workflow. See [verification status](VERIFICATION.md) for checks actually performed.
+> For the portable SSD archive, private mobile chat and encrypted backups, start with [Archive setup](MAC-MINI-SETUP.md). This page covers the optional Open WebUI workspace.
 
 The native Overview shows live service status, model availability and document indexing status.
 
@@ -35,7 +35,7 @@ flowchart LR
   OW --> Volume[Persistent local Docker volume]
 ```
 
-Desktop conversations are stored in HERMES application data. Open WebUI browser conversations have a separate store; the application does not claim these histories are synchronised.
+Desktop conversations are stored in Anamnesis application data. Open WebUI browser conversations have a separate store; the application does not claim these histories are synchronised.
 
 ## Requirements
 
@@ -49,12 +49,12 @@ Apple Silicon and 16 GB memory are the initial target. Start with a 4B instruct 
 ## Install a packaged build
 
 1. Download the Apple Silicon DMG from [GitHub Releases](https://github.com/JxmesMaherry/HERMES-LLM/releases) when available.
-2. Open the DMG and drag HERMES-LLM into Applications.
-3. Launch Docker Desktop and Ollama, then HERMES-LLM.
+2. Open the DMG and drag Anamnesis into Applications.
+3. Launch Docker Desktop and Ollama, then Anamnesis.
 4. Follow Setup: check services, start the backend, connect a local account, choose a model and select a document folder/knowledge base.
 5. Open **Library → Preview changes → Sync now**. Enable **Use knowledge base** in Chat to query it.
 
-The initial builds use ad-hoc signing and are **not Apple-notarized**. Gatekeeper may block launch. After verifying the source, checksum and provenance, use macOS **System Settings → Privacy & Security → Open Anyway** if offered. Do not disable Gatekeeper, remove quarantine attributes or change system security settings to run HERMES.
+The initial builds use ad-hoc signing and are **not Apple-notarized**. Gatekeeper may block launch. After verifying the source, checksum and provenance, use macOS **System Settings → Privacy & Security → Open Anyway** if offered. Do not disable Gatekeeper, remove quarantine attributes or change system security settings to run Anamnesis.
 
 The app bundles its Compose configuration, not Docker, Ollama or LLM weights. It copies Compose to its own writable application data directory; no source checkout is needed.
 
@@ -91,7 +91,7 @@ Choose a dedicated local folder, rather than an entire home directory. Hidden pa
 
 No filesystem watcher runs in this release. Press **Preview changes** and **Sync now** manually. New or changed files are uploaded only to the loopback backend and processed before stale versions are removed. Missing or unreadable folders cause an error. Confirmed removals affect the index/backend copy, never your original documents. Empty knowledge directories are retained for safety. A failed batch retains old indexed versions and lists errors; inspect and retry.
 
-Scanned PDFs may have no extractable text; HERMES does not provide OCR. A successful transport upload alone is not reported as successful indexing. Test retrieval with your own small document before relying on a library.
+Scanned PDFs may have no extractable text; Anamnesis does not provide OCR. A successful transport upload alone is not reported as successful indexing. Test retrieval with your own small document before relying on a library.
 
 Cloud model connections, web search, telemetry and automatic version checks are disabled in the supported configuration. Starting the backend can download its official image. Model downloads and optional embedding downloads require user actions. See [security and backup instructions](SECURITY.md).
 
@@ -119,4 +119,4 @@ Contributions should include tests for API compatibility, file access, persisten
 
 ## Licences and acknowledgements
 
-HERMES code is [MIT licensed](../LICENSE). This does not relicense dependencies. [Tauri](https://github.com/tauri-apps/tauri), [React](https://github.com/facebook/react), [Ollama](https://github.com/ollama/ollama), and [Open WebUI](https://github.com/open-webui/open-webui) are independent upstream projects. HERMES uses an original interface and preserves Open WebUI’s interface and branding when opening it. Open WebUI has additional branding licence conditions; consult [third-party notices](THIRD-PARTY.md) before redistributing its image or interface.
+Anamnesis code is [MIT licensed](../LICENSE). This does not relicense dependencies. [Tauri](https://github.com/tauri-apps/tauri), [React](https://github.com/facebook/react), [Ollama](https://github.com/ollama/ollama), and [Open WebUI](https://github.com/open-webui/open-webui) are independent upstream projects. Anamnesis uses an original interface and preserves Open WebUI’s interface and branding when opening it. Open WebUI has additional branding licence conditions; consult [third-party notices](THIRD-PARTY.md) before redistributing its image or interface.

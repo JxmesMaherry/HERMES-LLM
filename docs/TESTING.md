@@ -16,7 +16,7 @@ Start Docker Desktop and native Ollama. Install `qwen3:4b-instruct` deliberately
 node scripts/integration.mjs --consent
 ```
 
-The runner may download the official pinned Open WebUI image. It uses a unique test Compose project, port 13000 (override with `HERMES_TEST_PORT`), a separate named volume and in-memory credentials. It uploads only the repository’s invented-facts fixture into that isolated backend. It does not read user-selected documents, alter production HERMES settings, use the production volume or save API credentials in configuration.
+The runner may download the official pinned Open WebUI image. It uses a unique test Compose project, port 13000 (override with `HERMES_TEST_PORT`), a separate named volume and in-memory credentials. It uploads only the repository’s invented-facts fixture into that isolated backend. It does not read user-selected documents, alter production Anamnesis settings, use the production volume or save API credentials in configuration.
 
 The Rust live test:
 
@@ -40,7 +40,7 @@ The runner stops its own container in `finally` and preserves its data volume. I
 | Prerequisite states | Quit/start Ollama and Docker; verify missing/stopped/running/failed indications, no false success |
 | Initial backend | Start from Setup; wait for readiness; inspect loopback binding and persistent volume |
 | Port conflict | Occupy the configured port with a harmless local server; Start refuses to adopt it |
-| Local account | User-chosen HERMES password, encrypted session persistence, first administrator signup, sign-in/out, backed-up recovery |
+| Local account | User-chosen Anamnesis password, encrypted session persistence, first administrator signup, sign-in/out, backed-up recovery |
 | Model discovery | Installed Qwen appears; unavailable selected model prevents send |
 | Chat | Real streamed answer, Markdown/code, cancellation, New conversation and saved history |
 | Folder picker | Select a dedicated directory outside the repository, including a path with spaces |

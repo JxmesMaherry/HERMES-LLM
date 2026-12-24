@@ -1,6 +1,6 @@
 ---
 name: Bug report
-about: Report a reproducible problem with HERMES
+about: Report a reproducible problem with Anamnesis
 title: ""
 labels: ""
 assignees: ""
@@ -21,7 +21,7 @@ Describe the actual and expected behavior.
 
 ## Environment
 
-- HERMES version:
+- Anamnesis version:
 - macOS version:
 - Mac chip and memory:
 - Ollama version and selected model:

@@ -2,15 +2,15 @@
 
 | Symptom | Action |
 | --- | --- |
-| Ollama missing | Install the official macOS app. HERMES does not install a runtime. |
+| Ollama missing | Install the official macOS app. Anamnesis does not install a runtime. |
 | Ollama stopped / unavailable | Open Ollama. Check `curl --noproxy '*' http://127.0.0.1:11434/api/tags`. Keep binding on loopback. |
 | Docker installed, daemon stopped | Open Docker Desktop; wait for the engine. Check `docker info`. |
-| Docker command absent in GUI | HERMES searches Docker.app, `/usr/local/bin` and `/opt/homebrew/bin`; reinstall official Docker Desktop if none exists. |
-| Port conflict | Stop HERMES’s backend. Choose an unused port 1024–65535 in Settings, Save, then Start. The original volume is retained. |
+| Docker command absent in GUI | Anamnesis searches Docker.app, `/usr/local/bin` and `/opt/homebrew/bin`; reinstall official Docker Desktop if none exists. |
+| Port conflict | Stop Anamnesis’s backend. Choose an unused port 1024–65535 in Settings, Save, then Start. The original volume is retained. |
 | Backend health fails / first start stalls | Inspect Settings → View logs or `scripts/logs.sh`. Check disk space, Docker memory and image download access. Readiness stops after a bounded wait. |
 | Embedding load fails offline | The cache/image may lack MiniLM. Explicitly allow embedding downloads, then Restart. Disable downloads again for offline use. |
-| Old macOS Keychain dialog / unknown password | Cancel the old dialog and open HERMES 0.1.1. Choose your own HERMES password in the in-app form; this build has no Keychain dependency. See PASSWORDS.md. |
-| Forgotten HERMES or local account password | Use the separate recovery flows in PASSWORDS.md. They back up credentials/database and preserve books/chats; do not delete the database or reset macOS Keychain. |
+| Old macOS Keychain dialog / unknown password | Cancel the old dialog and open Anamnesis 0.2.0. Choose your own Anamnesis password in the in-app form; this build has no Keychain dependency. See PASSWORDS.md. |
+| Forgotten Anamnesis or local account password | Use the separate recovery flows in PASSWORDS.md. They back up credentials/database and preserve books/chats; do not delete the database or reset macOS Keychain. |
 | Chat rejected / token expired | Sign in again in Settings. API requests always require authentication. |
 | Model unavailable | Refresh and choose a model listed by Ollama, or explicitly download one. |
 | Folder disappeared or macOS denied access | Choose the folder again. Review macOS Files and Folders permissions; do not grant broad access merely to bypass a failed document. |
@@ -19,7 +19,7 @@
 | Sync partly failed / interrupted | Old indexed entries are retained. Inspect the KB in Open WebUI, then preview/retry. A crash after upload can leave duplicates. |
 | Native document question gives no facts | Confirm the selected KB, successful indexing and Use knowledge base. Test the known-facts fixture. Use the local Open WebUI chat and attach the KB with `#` while investigating native compatibility. |
 | Browser-only frontend has no data | Use `npm run desktop`. `npm run dev` intentionally cannot control local services. |
-| Restart after sleep | Focus the window or Refresh status. HERMES rechecks without unbounded automatic restart loops. |
+| Restart after sleep | Focus the window or Refresh status. Anamnesis rechecks without unbounded automatic restart loops. |
 | macOS blocks the app | Verify provenance/checksum and use supported Privacy & Security approval if available. See INSTALLATION.md. Never disable Gatekeeper. |
 
-Services stay running after closing HERMES. The explicit Stop action stops only the managed container and preserves all volumes. Docker Desktop and Ollama remain running until you close them yourself.
+Services stay running after closing Anamnesis. The explicit Stop action stops only the managed container and preserves all volumes. Docker Desktop and Ollama remain running until you close them yourself.

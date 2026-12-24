@@ -1,13 +1,23 @@
-# HERMES-LLM v0.1.1 — development preview
+# Anamnesis v0.2.0 for Apple Silicon
 
-Install Docker Desktop and Ollama separately, then use the Setup guide. Includes local streaming chat, native document selection and incremental knowledge-base sync using Open WebUI v0.13.5.
+HERMES-LLM is now **Anamnesis**. This preview brings the portable SSD archive and a guided Mac mini setup into the desktop app.
 
-This build is ad-hoc signed and is not Apple-notarized. Gatekeeper may require explicit approval. Verify the attached checksum and follow the installation/security documentation. Existing application data and Docker volumes are preserved.
+## Install
 
-Known limits: manual sync only, no built-in OCR, separate desktop/browser chat histories, no Intel DMG or automatic updater. Review docs/VERIFICATION.md for actual acceptance results.
+Download `Anamnesis_0.2.0_aarch64.dmg` and its matching `SHA256SUMS.txt`. Open the disk image, drag **Anamnesis** to **Applications**, eject the image, then open the installed app. [Follow the setup guide](https://github.com/JxmesMaherry/HERMES-LLM/blob/v0.2.0/docs/MAC-MINI-SETUP.md).
 
-Version 0.1.1 replaces Keychain with a user-chosen HERMES password and an encrypted local credential vault. Local-account recovery backs up the database and preserves books, chats and user identity. See docs/PASSWORDS.md.
+The app targets Apple Silicon and macOS 13 or later. Ollama and Tailscale have their own system requirements. This build is ad-hoc signed and has no Apple notarization. macOS may require manual approval.
 
-The final review adds interrupted-response and model-download checks, verification that knowledge chat emitted retrieved sources, and wall-clock startup/indexing deadlines. Publication runs the full CI suite and attaches the installer and checksum before making the release visible.
+## What's included
 
-Download `HERMES-LLM_0.1.1_aarch64.dmg` and `SHA256SUMS.txt` into the same folder, then verify with `shasum -a 256 -c SHA256SUMS.txt` before installing. See the [installation guide](https://github.com/JxmesMaherry/HERMES-LLM/blob/main/docs/QUICKSTART.md) and [password recovery guide](https://github.com/JxmesMaherry/HERMES-LLM/blob/main/docs/PASSWORDS.md).
+- Import documents and exported ChatGPT or Claude conversations. Save memories with their revision history and supporting sources.
+- Ask questions locally with Ollama. Follow citations to source passages and PDF pages. Apple Vision reads scanned pages. Semantic search uses a separately downloaded embedding model.
+- Set up encrypted backups with bundled Restic. Use a second physical drive and save the recovery key separately. Restore the latest complete snapshot on a replacement Mac.
+- Enable private iPhone and iPad access with Tailscale. Sign in to Tailscale on each device and keep the Mac logged in and awake.
+- Share only reviewed excerpts through the optional [MCP server](https://github.com/JxmesMaherry/HERMES-LLM/blob/v0.2.0/docs/MCP.md). Memory suggestions wait for your review. Connector deployment is separate from the desktop setup.
+
+## Upgrading
+
+Quit HERMES-LLM first. Keep your existing `HERMES` folder, backup repository and recovery key. The app recognizes existing vault credentials and Open WebUI data. Check **Archive setup** for **Resume automatic backups**, then enable private access again if prompted. The background services need the path to the installed app.
+
+The working archive relies on drive encryption. Use an encrypted SSD for sensitive material. Archive snapshots cover the SSD archive only. Back up other Mac data, including the optional Open WebUI library, separately.

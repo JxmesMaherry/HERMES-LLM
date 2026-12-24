@@ -1,6 +1,6 @@
 # Development
 
-Install Node 22.12+ (24 recommended), Rust stable, Apple Command Line Tools, Python 3 (for recovery tests), Docker Desktop and Ollama. Full Xcode may be needed for signing/distribution features on some systems. No system dependency is installed by HERMES scripts.
+Install Node 22.12+ (24 recommended), Rust stable, Apple Command Line Tools, Python 3 (for recovery tests), Docker Desktop and Ollama. Full Xcode may be needed for signing/distribution features on some systems. No system dependency is installed by Anamnesis scripts.
 
 ```sh
 npm ci
@@ -33,17 +33,21 @@ Tests bind ephemeral loopback ports for mocks; a restrictive sandbox may need ex
 
 ## Dependency changes
 
-Commit `package-lock.json` and `Cargo.lock`. Use `npm ci` and Cargo’s `--locked` in CI. Audit npm dependencies and RustSec advisories. Review Open WebUI security updates and run integration tests before updating the pinned image. The original SVG icon lives in `apps/desktop/public/icon.svg`; generate bundle icons with:
+Commit `package-lock.json` and `Cargo.lock`. Use `npm ci` and Cargo’s `--locked` in CI. Audit npm dependencies and RustSec advisories. Review Open WebUI security updates and run integration tests before updating the pinned image. The source icon is [anamnesis.png](../apps/desktop/src-tauri/anamnesis.png). The built-in imagegen tool edited the previous app icon in image edit mode with transparency enabled. The prompt was
+
+> Edit the supplied macOS app icon for Anamnesis. Replace the mint H with a bold, crisp geometric mint capital A. Preserve the small four-point star, dark teal rounded square, fine inset border and transparent corners. Square, edge-to-edge icon, no other text or mockup.
+
+Generate the bundle formats with Tauri and retain only the macOS assets.
 
 ```sh
 cd apps/desktop
-npx tauri icon public/icon.svg --output src-tauri/icons
+npx tauri icon src-tauri/anamnesis.png --output src-tauri/icons
 ```
 
-Only macOS bundle assets need to be retained. Keep dependencies local to the project, prefer narrow native commands and do not introduce frontend shell or arbitrary HTTP access.
+The bundle identifier, application data directory, vault format, Docker project, LaunchAgent labels, archive format, backup tags and `HERMES_*` environment variables remain compatible with HERMES-LLM. Keep dependencies local to the project, prefer narrow native commands and do not introduce frontend shell or arbitrary HTTP access.
 
 ## Local load and textbook tests
 
 Run `node scripts/stress-test.mjs --help` for the bounded API runner. `npm test` also executes its seven Node contract tests with loopback mocks. Follow STRESS-TESTING.md for authenticated knowledge requests, monitoring, per-book expected facts and metric-only reports. The stress tool is a source development tool; it is not bundled as an additional runtime in the DMG.
 
-Run `python3 -m unittest discover -s tests -p 'test_*.py'` to verify recovery database/data invariants. Source CLI credential access uses `scripts/vault-reader.mjs` and the built Rust helper; it asks for the chosen HERMES password and never accesses Keychain.
+Run `python3 -m unittest discover -s tests -p 'test_*.py'` to verify recovery database/data invariants. Source CLI credential access uses `scripts/vault-reader.mjs` and the built Rust helper; it asks for the chosen Anamnesis password and never accesses Keychain.
