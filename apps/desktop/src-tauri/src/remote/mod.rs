@@ -17,8 +17,8 @@ use uuid::Uuid;
 
 const LABEL: &str = "com.jxmesmaherry.hermesllm.remote";
 const CONFIG_FILE: &str = "remote.json";
-const HTTPS_PORT: u16 = 7443;
-const LOOPBACK_PORT: u16 = 17741;
+pub(crate) const HTTPS_PORT: u16 = 7443;
+pub(crate) const LOOPBACK_PORT: u16 = 17741;
 
 #[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -92,7 +92,13 @@ fn cli(mode: &str, args: &[String]) -> Result<()> {
         ("--remote-enable", [hostname, owner, model, options @ ..])
             if options.is_empty() || options == ["--semantic"] =>
         {
-            enable(&home, &root, hostname, owner, model, !options.is_empty())
+            let origin = enable(&home, &root, hostname, owner, model, !options.is_empty())?;
+            println!("HERMES is configured to run in the background when you log in.");
+            println!(
+                "Run: tailscale serve --bg --https={HTTPS_PORT} http://127.0.0.1:{LOOPBACK_PORT}"
+            );
+            println!("Then open {origin} on your Tailscale devices.");
+            Ok(())
         }
         ("--remote-disable", []) => {
             let agent = LaunchAgent::new(&home, LABEL)?;
@@ -103,15 +109,7 @@ fn cli(mode: &str, args: &[String]) -> Result<()> {
             Ok(())
         }
         ("--remote-serve", []) => {
-            let mut config = Vec::new();
-            fs::File::open(root.join(CONFIG_FILE))?
-                .take(4097)
-                .read_to_end(&mut config)?;
-            if config.len() > 4096 {
-                return Err(message("The remote access configuration is too large."));
-            }
-            let settings: Settings = serde_json::from_slice(&config)?;
-            settings.validate()?;
+            let settings = load(&root)?.ok_or_else(|| message("Enable remote access first."))?;
             tokio::runtime::Builder::new_multi_thread()
                 .worker_threads(2)
                 .enable_all()
@@ -124,14 +122,40 @@ fn cli(mode: &str, args: &[String]) -> Result<()> {
     }
 }
 
-fn enable(
+fn load(root: &Path) -> Result<Option<Settings>> {
+    let file = match fs::File::open(root.join(CONFIG_FILE)) {
+        Ok(file) => file,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
+        Err(error) => return Err(error.into()),
+    };
+    let mut config = Vec::new();
+    file.take(4097).read_to_end(&mut config)?;
+    if config.len() > 4096 {
+        return Err(message("The remote access configuration is too large."));
+    }
+    let settings: Settings = serde_json::from_slice(&config)?;
+    settings.validate()?;
+    Ok(Some(settings))
+}
+
+pub(crate) fn matches_archive(root: &Path, hostname: &str, owner: &str) -> Result<bool> {
+    let Some(settings) = load(root)? else {
+        return Ok(false);
+    };
+    Ok(settings.hostname == hostname
+        && settings.owner == owner
+        && crate::archive::Location::load(root)?
+            .is_some_and(|archive| archive.id() == settings.archive_id))
+}
+
+pub(crate) fn enable(
     home: &Path,
     root: &Path,
     hostname: &str,
     owner: &str,
     model: &str,
     semantic: bool,
-) -> Result<()> {
+) -> Result<String> {
     let archive = selected_archive(root)?;
     let archive_id = archive.id();
     if !matches!(archive.status(), Status::Ready { .. }) {
@@ -164,10 +188,7 @@ fn enable(
     )?;
     atomic_write(&agent.path, &launch)?;
     agent.start()?;
-    println!("HERMES is configured to run in the background when you log in.");
-    println!("Run: tailscale serve --bg --https={HTTPS_PORT} http://127.0.0.1:{LOOPBACK_PORT}");
-    println!("Then open {origin} on your Tailscale devices.");
-    Ok(())
+    Ok(origin)
 }
 
 #[derive(Serialize)]

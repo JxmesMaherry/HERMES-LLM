@@ -20,6 +20,7 @@ local-data/
 
 # Generated native schemas and TypeScript cache
 apps/desktop/src-tauri/gen/
+apps/desktop/src-tauri/binaries/restic-*
 *.tsbuildinfo
 *.sqlite
 *.sqlite3

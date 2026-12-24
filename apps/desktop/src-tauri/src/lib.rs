@@ -13,7 +13,11 @@ mod launch_agent;
 #[cfg(target_os = "macos")]
 pub mod remote;
 mod services;
+#[cfg(target_os = "macos")]
+mod setup_commands;
 mod sync;
+#[cfg(target_os = "macos")]
+mod tailscale;
 
 use crate::{
     api::{Api, Conversation, Message},
@@ -529,6 +533,18 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             get_config,
             archive_commands::archive_status,
+            #[cfg(target_os = "macos")]
+            setup_commands::setup_backup_status,
+            #[cfg(target_os = "macos")]
+            setup_commands::setup_backup,
+            #[cfg(target_os = "macos")]
+            setup_commands::setup_export_key,
+            #[cfg(target_os = "macos")]
+            setup_commands::setup_restore_archive,
+            #[cfg(target_os = "macos")]
+            setup_commands::setup_tailscale_status,
+            #[cfg(target_os = "macos")]
+            setup_commands::setup_enable_tailscale,
             archive_commands::archive_sharing,
             archive_commands::prepare_archive_sharing,
             archive_commands::approve_archive_passage,

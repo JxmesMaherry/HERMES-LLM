@@ -25,6 +25,7 @@ vi.mock("./bridge", async () => {
     bridge: {
       ...actual.bridge,
       config: vi.fn(),
+      save: vi.fn(async (settings: Config) => settings),
       credentialStatus: vi.fn(async () => ({ exists: true, unlocked: false })),
       createCredentials: vi.fn(async () => {}),
       recoveryAccounts: vi.fn(async () => ({
@@ -51,6 +52,11 @@ vi.mock("./bridge", async () => {
       approveArchivePassage: vi.fn(async () => {}),
       archiveStatus: vi.fn(async () => ({ state: "unconfigured" })),
       chooseArchive: vi.fn(),
+      backupSetupStatus: vi.fn(async () => null),
+      setupBackup: vi.fn(),
+      exportRecoveryKey: vi.fn(async () => true),
+      tailscaleSetupStatus: vi.fn(),
+      enableTailscale: vi.fn(),
       importArchiveFiles: vi.fn(),
       verifyArchive: vi.fn(),
       archiveConversations: vi.fn(async () => ({ total: 0, entries: [] })),
@@ -209,7 +215,83 @@ describe("chat integration", () => {
   });
 });
 
+it("sets up a new archive, recovery key and private access through the first-run screens", async () => {
+  vi.mocked(bridge.config).mockResolvedValue({
+    ...config,
+    archive_setup_seen: false,
+  });
+  vi.mocked(bridge.health).mockResolvedValue({
+    ...health,
+    credentials_unlocked: false,
+    docker: { state: "running", detail: "Docker ready" },
+    ollama: { state: "running", detail: "Ollama ready" },
+  });
+  vi.mocked(bridge.models).mockResolvedValue([
+    { name: config.model, size: 100 },
+  ]);
+  vi.mocked(bridge.chooseArchive).mockResolvedValue({
+    state: "ready",
+    location: { id: "archive-id", path: "/Volumes/Archive/HERMES" },
+    summary: { documents: 0, bytes: 0, recent: [] },
+  });
+  vi.mocked(bridge.setupBackup).mockResolvedValue({
+    repository: "/Volumes/Backup/Hermes-Archive-Repository",
+    scheduled: true,
+    last_success: 10,
+    last_error: null,
+  });
+  const connected = {
+    state: "connected",
+    owner: "owner@example.test",
+    hostname: "mini.example.ts.net",
+    url: null,
+  } as const;
+  vi.mocked(bridge.tailscaleSetupStatus)
+    .mockResolvedValueOnce({ ...connected, https_ready: false })
+    .mockResolvedValue({ ...connected, https_ready: true });
+  vi.mocked(bridge.enableTailscale).mockResolvedValue(
+    "https://mini.example.ts.net:7443",
+  );
+
+  render(<App />);
+  expect(
+    await screen.findByRole("heading", { name: "Set up your Hermes archive" }),
+  ).toBeVisible();
+  expect(
+    screen.queryByRole("button", { name: "Unlock HERMES" }),
+  ).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Create on SSD" }));
+  await screen.findByText("/Volumes/Archive/HERMES");
+  fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+  fireEvent.click(screen.getByRole("button", { name: "Choose backup drive" }));
+  await screen.findByText("Automatic backups are on");
+  expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
+  fireEvent.click(screen.getByRole("button", { name: "Save recovery key…" }));
+  await screen.findByText("Recovery key copy saved");
+  fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+  await screen.findByRole("heading", { name: "Local model" });
+  fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+  await screen.findByRole("button", { name: "Open Tailscale DNS settings" });
+  expect(bridge.enableTailscale).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Check connection" }));
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Enable private access" }),
+  );
+  await screen.findByText("https://mini.example.ts.net:7443");
+  expect(bridge.enableTailscale).toHaveBeenCalledWith(
+    config.model,
+    "owner@example.test",
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Finish setup" }));
+  await waitFor(() =>
+    expect(bridge.save).toHaveBeenCalledWith(
+      expect.objectContaining({ archive_setup_seen: true }),
+    ),
+  );
+});
+
 it("waits for a user-entered HERMES password and never unlocks on refresh", async () => {
+  vi.mocked(bridge.health).mockClear();
   vi.mocked(bridge.config).mockResolvedValue({
     ...config,
     setup_complete: true,

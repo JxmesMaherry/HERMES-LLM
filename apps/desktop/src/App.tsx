@@ -18,6 +18,7 @@ import Knowledge from "./Knowledge";
 import Archive from "./Archive";
 import Settings from "./Settings";
 import Setup from "./Setup";
+import ArchiveSetup from "./ArchiveSetup";
 import { version } from "../package.json";
 import PasswordDialog from "./PasswordDialog";
 import type {
@@ -45,6 +46,12 @@ export default function App() {
   const [page, setPage] = useState<Page>("dashboard");
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
+  const needsCredentials =
+    page !== "archive-setup" &&
+    (config?.setup_complete ||
+      page === "settings" ||
+      page === "setup" ||
+      page === "knowledge");
   const [sharingDraft, setSharingDraft] = useState<SharingDraft | null>(null);
   const report = useCallback((text: string) => setError(text), []);
   const reloadSync = useCallback(
@@ -69,6 +76,7 @@ export default function App() {
   );
   useEffect(() => {
     if (
+      needsCredentials &&
       health &&
       !health.credentials_unlocked &&
       (vaultStatus.exists || health.docker.state === "running") &&
@@ -77,7 +85,7 @@ export default function App() {
       offeredPassword.current = true;
       setPasswordOpen(true);
     }
-  }, [health, vaultStatus.exists]);
+  }, [health, needsCredentials, vaultStatus.exists]);
   useEffect(() => {
     let current = true;
     void bridge
@@ -85,7 +93,8 @@ export default function App() {
       .then(async (c) => {
         if (!current) return;
         setConfig(c);
-        if (!c.setup_complete) setPage("setup");
+        if (!c.setup_complete && !c.archive_setup_seen)
+          setPage("archive-setup");
         await Promise.all([refresh(), reloadSync()]);
       })
       .catch((e) => {
@@ -189,12 +198,20 @@ export default function App() {
         </nav>
         <div className="sidebar-bottom">
           <button
+            className={page === "archive-setup" ? "active" : ""}
+            disabled={!!busy}
+            onClick={() => setPage("archive-setup")}
+          >
+            <ShieldCheck size={17} />
+            Archive setup
+          </button>
+          <button
             className={page === "setup" ? "active" : ""}
             disabled={!!busy}
             onClick={() => setPage("setup")}
           >
             <CircleHelp size={17} />
-            Setup guide
+            Open WebUI setup
           </button>
           <div className="privacy-card">
             <ShieldCheck size={19} />
@@ -213,7 +230,9 @@ export default function App() {
             <strong>
               {page === "knowledge"
                 ? "Library"
-                : page[0].toUpperCase() + page.slice(1)}
+                : page === "archive-setup"
+                  ? "Archive setup"
+                  : page[0].toUpperCase() + page.slice(1)}
             </strong>
           </span>
           <span>
@@ -227,7 +246,7 @@ export default function App() {
               : "Local backend offline"}
           </span>
         </div>
-        {health && !health.credentials_unlocked && (
+        {needsCredentials && health && !health.credentials_unlocked && (
           <div className="credential-banner" role="status">
             <ShieldCheck size={18} />
             <span>
@@ -244,7 +263,7 @@ export default function App() {
             </Button>
           </div>
         )}
-        {passwordOpen && (
+        {page !== "archive-setup" && passwordOpen && (
           <PasswordDialog
             status={vaultStatus}
             onClose={() => setPasswordOpen(false)}
@@ -284,6 +303,16 @@ export default function App() {
                   finish={async () => {
                     await save({ ...props.config, setup_complete: true });
                     setPage("dashboard");
+                  }}
+                />
+              )}
+              {page === "archive-setup" && (
+                <ArchiveSetup
+                  {...props}
+                  report={report}
+                  finish={async (ready) => {
+                    await save({ ...props.config, archive_setup_seen: true });
+                    setPage(ready ? "archive" : "dashboard");
                   }}
                 />
               )}

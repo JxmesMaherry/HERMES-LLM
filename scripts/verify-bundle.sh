@@ -7,6 +7,9 @@ dmg="$2"
 [ -s "$app/Contents/Resources/infra/compose.yaml" ]
 [ -s "$app/Contents/Resources/THIRD-PARTY-LICENSES.txt" ]
 [ -s "$app/Contents/Resources/LICENSE" ]
+[ -s "$app/Contents/Resources/RESTIC-LICENSE.txt" ]
+[ -x "$app/Contents/MacOS/restic" ]
+"$app/Contents/MacOS/restic" version
 executable="$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$app/Contents/Info.plist")"
 [ -x "$app/Contents/MacOS/$executable" ]
 file "$app/Contents/MacOS/$executable"

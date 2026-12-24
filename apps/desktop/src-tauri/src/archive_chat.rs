@@ -47,6 +47,17 @@ pub(crate) fn validate_local_model(model: &str) -> Result<()> {
     Ok(())
 }
 
+#[cfg(target_os = "macos")]
+pub(crate) async fn check_local_setup_model(client: &reqwest::Client, model: &str) -> Result<()> {
+    validate_local_model(model)?;
+    LocalOllama {
+        client,
+        base: OLLAMA,
+    }
+    .check_model(model, &CancellationToken::new())
+    .await
+}
+
 #[tauri::command]
 pub async fn ask_archive(
     state: State<'_, AppState>,

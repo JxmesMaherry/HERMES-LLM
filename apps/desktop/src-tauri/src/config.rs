@@ -14,6 +14,7 @@ pub struct Config {
     pub knowledge_id: Option<String>,
     pub theme: String,
     pub setup_complete: bool,
+    pub archive_setup_seen: bool,
     pub allow_downloads: bool,
     pub max_file_mb: u64,
 }
@@ -26,6 +27,7 @@ impl Default for Config {
             knowledge_id: None,
             theme: "dark".into(),
             setup_complete: false,
+            archive_setup_seen: false,
             allow_downloads: false,
             max_file_mb: 20,
         }

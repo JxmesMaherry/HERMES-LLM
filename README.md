@@ -8,13 +8,11 @@
 
 ## Install
 
-1. Install [Ollama](https://ollama.com/download/mac) and [Docker Desktop for Apple Silicon](https://www.docker.com/products/docker-desktop/). Open both applications.
-2. Download `HERMES-LLM_<version>_aarch64.dmg` from [GitHub Releases](https://github.com/JxmesMaherry/HERMES-LLM/releases).
-3. Open the DMG, drag **HERMES-LLM** into **Applications**, then launch it.
-4. Follow the Setup guide: start the local backend, create/sign in to a local account, choose an installed model or explicitly download one, and select a document folder and knowledge base.
-5. Open **Library → Preview changes → Sync now**. In **Chat**, enable **Use knowledge base** to ask about your documents.
+1. Download `HERMES-LLM_<version>_aarch64.dmg` from [GitHub Releases](https://github.com/JxmesMaherry/HERMES-LLM/releases).
+2. Open the DMG, drag **HERMES-LLM** into **Applications**, then launch it.
+3. Follow **Archive setup** to connect the archive SSD, configure encrypted backups, choose a local model and enable private access. [Mac mini setup guide](docs/MAC-MINI-SETUP.md)
 
-You do not need Node.js, Rust, a Git clone or an environment file to use the packaged app. Docker Desktop and Ollama remain separate installations. Your macOS version must satisfy their current requirements; the HERMES app itself targets macOS 13+.
+The app bundles the Restic backup engine and targets macOS 13+. Ollama runs the local model. Tailscale is installed separately for private access. The optional **Open WebUI setup** uses Docker Desktop and the desktop Library. [Open WebUI installation](docs/INSTALLATION.md)
 
 If Gatekeeper blocks a verified download, use **System Settings → Privacy & Security → Open Anyway** when macOS offers it. Do not disable Gatekeeper or strip quarantine attributes. See the [simple installation guide](docs/QUICKSTART.md) for checksums and first-run help.
 

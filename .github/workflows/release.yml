@@ -31,11 +31,12 @@ jobs:
       - name: Verify version and tag
         run: node scripts/check-version.mjs "${GITHUB_REF_NAME}"
       - run: npm run lint && npm test
+      - run: node scripts/fetch-restic.mjs
       - name: Build ad-hoc signed Apple Silicon app and DMG
         uses: tauri-apps/tauri-action@84b9d35b5fc46c1e45415bdb6144030364f7ebc5 # v0
         with:
           projectPath: apps/desktop
-          args: --target aarch64-apple-darwin --bundles app,dmg
+          args: --target aarch64-apple-darwin --bundles app,dmg --config src-tauri/tauri.distribution.conf.json
         # For Developer ID signing, add APPLE_CERTIFICATE, APPLE_CERTIFICATE_PASSWORD,
         # APPLE_SIGNING_IDENTITY and notarization credentials here using secrets.
         # Also override bundle.macOS.signingIdentity (currently "-"). See docs/RELEASE.md.

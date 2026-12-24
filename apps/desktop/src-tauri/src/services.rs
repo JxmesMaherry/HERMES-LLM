@@ -389,6 +389,10 @@ pub async fn open_target(target: &str, config: &Config) -> Result<()> {
     let args: Vec<String> = match target {
         "docker" => vec!["-a".into(), "Docker".into()],
         "ollama" => vec!["-a".into(), "Ollama".into()],
+        "disk-utility" => vec!["-a".into(), "Disk Utility".into()],
+        "tailscale" => vec!["-a".into(), "Tailscale".into()],
+        "tailscale-download" => vec!["https://tailscale.com/download/mac".into()],
+        "tailscale-dns" => vec!["https://login.tailscale.com/admin/dns".into()],
         "docker-download" => vec!["https://www.docker.com/products/docker-desktop/".into()],
         "ollama-download" => vec!["https://ollama.com/download/mac".into()],
         "webui" => vec![config.base_url()],

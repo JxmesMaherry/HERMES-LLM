@@ -1,5 +1,7 @@
 # Installation
 
+For the SSD archive, backups and private access, use the [Mac mini setup guide](MAC-MINI-SETUP.md). This page covers the optional Open WebUI workspace.
+
 ## Packaged application
 
 Target: Apple Silicon with a macOS version supported by installed Docker Desktop and Ollama. HERMES’s own bundle minimum is macOS 13, which does not override those prerequisites. Download the DMG from the repository’s GitHub Releases when a build has been published. Compare its SHA-256 with the attached `SHA256SUMS.txt`, open the disk image and drag HERMES-LLM to Applications.
@@ -10,7 +12,7 @@ Development DMGs are ad-hoc signed and not notarized. macOS may require an expli
 
 ## First run
 
-1. Use **Setup guide → Check your Mac**. Missing, stopped and failed services have different statuses.
+1. Use **Open WebUI setup → Check your Mac**. Missing, stopped and failed services have different statuses.
 2. In **Connect the backend**, allow embedding downloads if needed, and click **Start local backend**. This action may download Open WebUI’s official image. First launch can take several minutes. A bounded timeout shows an error instead of claiming readiness.
 3. Create the first local administrator account, or sign in to an existing one. This is an account in your local Open WebUI, not a paid cloud service. HERMES encrypts its saved session using the HERMES password you choose.
 4. Select an installed Ollama model. To download one, expand **Download a model**, review the model name and click the explicit internet download button.

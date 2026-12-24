@@ -1,5 +1,7 @@
 # Private remote access from an iPhone or iPad
 
+For setup without Terminal, use **Archive setup → Private access** in Hermes. [Mac mini setup guide](MAC-MINI-SETUP.md)
+
 Use Safari to ask the SSD archive questions while Hermes runs on your Mac mini. Answers link to excerpts labeled with their PDF page, imported chat message or saved memory version. The Mac runs search, OCR and local Ollama inference. The mobile page supports archive chat and citation excerpts. Archive editing, file downloads and MCP setup are handled separately.
 
 ## Set up the Mac mini

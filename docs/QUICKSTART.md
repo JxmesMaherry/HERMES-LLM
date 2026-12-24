@@ -1,5 +1,7 @@
 # Install HERMES-LLM
 
+For the SSD archive, encrypted backups and private mobile access, follow the [Mac mini setup guide](MAC-MINI-SETUP.md). The steps below cover the optional Open WebUI workspace.
+
 You need an Apple Silicon Mac, preferably with at least 16 GB memory, and a macOS version supported by Docker Desktop and Ollama. HERMES’s own app target is macOS 13+, but its prerequisites can require newer versions. Check [Docker’s requirements](https://docs.docker.com/desktop/setup/install/mac-install/) and [Ollama’s requirements](https://docs.ollama.com/macos).
 
 ## 1. Install the two prerequisites
@@ -29,7 +31,7 @@ Open the DMG and drag **HERMES-LLM** into **Applications**. Launch HERMES.
 
 The development build is ad-hoc signed and **not Apple-notarized**. macOS may block it. After verifying the download, use **System Settings → Privacy & Security → Open Anyway** if offered. If no supported approval path is available, build from source or await a notarized release. Do not disable Gatekeeper or remove quarantine attributes.
 
-## 4. Follow the Setup guide
+## 4. Follow Open WebUI setup
 
 1. Check that Docker and Ollama are running.
 2. Start the local Open WebUI backend. Its official container may download on first start. Allow the optional embedding-model download only if you need it and consent to it.

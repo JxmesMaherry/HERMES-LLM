@@ -210,6 +210,17 @@ fn valid_snapshot_id(id: &str) -> bool {
 }
 
 pub(super) fn executable() -> Result<PathBuf> {
+    if let Ok(executable) = env::current_exe() {
+        if let Some(parent) = executable
+            .parent()
+            .filter(|path| path.ends_with("Contents/MacOS"))
+        {
+            let bundled = parent.join("restic");
+            if bundled.is_file() {
+                return Ok(bundled);
+            }
+        }
+    }
     let path = env::var_os("PATH").unwrap_or_default();
     env::split_paths(&path)
         .chain([

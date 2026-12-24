@@ -25,6 +25,7 @@ use zeroize::Zeroizing;
 
 const LABEL: &str = "com.jxmesmaherry.hermesllm.backup";
 const SETTINGS: &str = "archive-backup.json";
+const PENDING_SETUP: &str = "archive-backup-pending.json";
 const REPORT: &str = "archive-backup-status.json";
 const CHECK_INTERVAL: u32 = 60 * 60;
 const BACKUP_INTERVAL: u64 = 6 * 60 * 60;
@@ -152,7 +153,12 @@ fn cli(mode: &str, args: &[String]) -> Result<()> {
     }
 }
 
-fn enable(home: &Path, root: &Path, path: &Path, recovery_key: Option<&Path>) -> Result<()> {
+pub(crate) fn enable(
+    home: &Path,
+    root: &Path,
+    path: &Path,
+    recovery_key: Option<&Path>,
+) -> Result<()> {
     let agent = LaunchAgent::new(home, LABEL)?;
     let executable = restic::executable()?;
     let archive = selected_archive(root)?;
@@ -160,7 +166,19 @@ fn enable(home: &Path, root: &Path, path: &Path, recovery_key: Option<&Path>) ->
     let previous = read_record::<Settings>(&root.join(SETTINGS))?;
     let repository = archive
         .with_backup_source(|source| repository_path(path, source, recovery_key.is_none()))?;
-    let previous = previous.filter(|settings| settings.repository == repository);
+    let pending = read_record::<Settings>(&root.join(PENDING_SETUP))?;
+    let previous = previous
+        .into_iter()
+        .chain(pending)
+        .find(|settings| settings.repository == repository);
+    if previous
+        .as_ref()
+        .is_some_and(|settings| settings.archive_id != archive.id())
+    {
+        return Err(message(
+            "Choose a separate backup repository for this archive.",
+        ));
+    }
     let key_id = match (recovery_key, previous.as_ref()) {
         (None, Some(existing)) => existing.key_id,
         (None, None) if repository.join("config").exists() => {
@@ -171,7 +189,7 @@ fn enable(home: &Path, root: &Path, path: &Path, recovery_key: Option<&Path>) ->
         (provided, _) => {
             let id = Uuid::new_v4();
             let bytes = if let Some(provided) = provided {
-                read_key(provided)?
+                read_selected_key(provided)?
             } else {
                 let mut random = Zeroizing::new([0u8; 32]);
                 OsRng
@@ -225,17 +243,109 @@ fn enable(home: &Path, root: &Path, path: &Path, recovery_key: Option<&Path>) ->
     };
     let plist = launch_plist(&env::current_exe()?)?;
     fs::create_dir_all(agent.path.parent().expect("launch agent directory"))?;
+    atomic_write(
+        &root.join(PENDING_SETUP),
+        &serde_json::to_vec_pretty(&settings)?,
+    )?;
     println!("Running the first backup. Keep both drives connected.");
     let snapshot = run(root, &settings, false)?.expect("manual backup ran");
     agent.stop()?;
     atomic_write(&root.join(SETTINGS), &serde_json::to_vec_pretty(&settings)?)?;
     atomic_write(&agent.path, &plist)?;
     agent.start()?;
+    fs::remove_file(root.join(PENDING_SETUP))?;
     println!(
         "Automatic backups enabled. First snapshot: {}",
         &snapshot[..8]
     );
     Ok(())
+}
+
+#[derive(Serialize)]
+pub(crate) struct SetupStatus {
+    repository: PathBuf,
+    scheduled: bool,
+    last_success: Option<u64>,
+    last_error: Option<String>,
+}
+
+pub(crate) fn setup_status(home: &Path, root: &Path) -> Result<Option<SetupStatus>> {
+    let Some(settings) = read_record::<Settings>(&root.join(SETTINGS))? else {
+        return Ok(None);
+    };
+    if Location::load(root)?.is_none_or(|archive| archive.id() != settings.archive_id) {
+        return Ok(None);
+    }
+    let report = Report::for_settings(root, &settings)?;
+    Ok(Some(SetupStatus {
+        scheduled: LaunchAgent::new(home, LABEL)?.loaded()?,
+        repository: settings.repository,
+        last_success: report.last_success,
+        last_error: report.error,
+    }))
+}
+
+pub(crate) fn export_recovery_key(root: &Path, destination: &Path) -> Result<()> {
+    use std::io::Write;
+    let _lock = job_lock(root)?;
+    let settings = load_settings(root)?;
+    let archive = selected_archive(root)?;
+    if archive.id() != settings.archive_id {
+        return Err(message(
+            "The selected archive changed. Open its backup setup again.",
+        ));
+    }
+    let parent = existing_folder(
+        destination
+            .parent()
+            .ok_or_else(|| message("Choose where to save the recovery key."))?,
+    )?;
+    let name = destination
+        .file_name()
+        .ok_or_else(|| message("Choose a recovery key filename."))?;
+    archive.with_backup_source(|source| {
+        if parent.starts_with(source) || parent.starts_with(&settings.repository) {
+            return Err(message(
+                "Save the key outside the archive and backup repository.",
+            ));
+        }
+        Ok(())
+    })?;
+    if let Ok(repository) = fs::metadata(&settings.repository) {
+        if fs::metadata(&parent)?.dev() == repository.dev() {
+            return Err(message(
+                "Save the recovery key somewhere separate from the backup drive.",
+            ));
+        }
+    }
+    let key = read_key(&key_path(root, settings.key_id))?;
+    let mut file = tempfile::NamedTempFile::new_in(&parent)?;
+    file.write_all(&key)?;
+    file.as_file().sync_all()?;
+    file.persist_noclobber(parent.join(name)).map_err(|error| {
+        if error.error.kind() == ErrorKind::AlreadyExists {
+            message("A file with that name already exists. Choose a new filename.")
+        } else {
+            error.error.into()
+        }
+    })?;
+    Ok(())
+}
+
+pub(crate) fn restore_latest(
+    root: &Path,
+    repository: &Path,
+    key: &Path,
+    target: &Path,
+) -> Result<PathBuf> {
+    use std::io::Write;
+    let executable = restic::executable()?;
+    let repository = existing_folder(repository)?;
+    let secret = read_selected_key(key)?;
+    let mut local_key = tempfile::NamedTempFile::new_in(root)?;
+    local_key.write_all(&secret)?;
+    let restic = Restic::new(&executable, &repository, local_key.path());
+    restore(&restic, root, target, None).map(|(folder, _)| folder)
 }
 
 fn run(root: &Path, settings: &Settings, scheduled: bool) -> Result<Option<String>> {
@@ -402,10 +512,17 @@ fn key_path(root: &Path, key_id: Uuid) -> PathBuf {
 
 fn read_key(path: &Path) -> Result<Zeroizing<Vec<u8>>> {
     let metadata = path.symlink_metadata()?;
-    if !metadata.is_file() || metadata.permissions().mode() & 0o077 != 0 {
+    if metadata.permissions().mode() & 0o077 != 0 {
         return Err(message(
             "The recovery key must be a private file. Set its permissions with chmod 600.",
         ));
+    }
+    read_selected_key(path)
+}
+
+fn read_selected_key(path: &Path) -> Result<Zeroizing<Vec<u8>>> {
+    if !path.symlink_metadata()?.is_file() {
+        return Err(message("Choose the saved HERMES recovery key file."));
     }
     let mut bytes = Zeroizing::new(Vec::with_capacity(67));
     fs::File::open(path)?.take(67).read_to_end(&mut bytes)?;

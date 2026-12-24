@@ -1383,3 +1383,89 @@ hr {
 .account-recovery {
   margin-top: 14px;
 }
+
+.archive-setup {
+  max-width: 920px;
+  margin: 0 auto;
+}
+
+.archive-setup-heading {
+  margin-bottom: 24px;
+}
+
+.archive-setup-heading h1 {
+  margin-bottom: 8px;
+}
+
+.archive-wizard {
+  display: grid;
+  grid-template-columns: minmax(160px, 200px) minmax(0, 1fr);
+  gap: 20px;
+}
+
+.archive-wizard-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.archive-wizard-steps li {
+  color: var(--muted);
+  border: 1px solid transparent;
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.archive-wizard-steps [aria-current] {
+  color: var(--accent);
+  border-color: var(--border);
+  border-radius: 8px;
+}
+
+.archive-wizard-panel {
+  min-height: 360px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.archive-wizard-panel > :is(p, h2) {
+  margin: 0;
+}
+
+.archive-wizard-panel .button-row {
+  margin: 0;
+}
+
+.archive-wizard-footer {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 18px;
+}
+
+.archive-setup-status,
+.archive-setup-model {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 100%;
+}
+
+.archive-setup-path {
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+@media (max-width: 1000px) {
+  .archive-wizard {
+    grid-template-columns: minmax(140px, 155px) minmax(0, 1fr);
+    gap: 12px;
+  }
+}

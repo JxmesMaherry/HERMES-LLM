@@ -1,11 +1,13 @@
 # Automatic encrypted SSD archive backups
 
+The packaged app includes Restic. Use **Archive setup** to configure backups, save the recovery key and restore the latest snapshot without Terminal. [Mac mini setup guide](MAC-MINI-SETUP.md)
+
 Hermes uses [Restic](https://restic.net/) to write encrypted, versioned backups to a separate drive. Each complete snapshot covers the whole SSD archive, including original documents, imported ChatGPT and Claude snapshots, saved memories with their revisions and sources, approved MCP copies, and suggestions still waiting for review. Search rebuilds from the recovered files. This backup covers the SSD archive. The desktop chat database, Open WebUI, app credentials, downloaded models and Tailscale configuration have separate lifecycles.
 
 ## Set it up on the Mac mini
 
 1. Connect a **second physical drive** for backups. Use a folder on that drive for the repository. A second folder or partition on the same SSD cannot protect against that SSD failing. Leave the encrypted archive drive and backup drive mounted for scheduled runs.
-2. Install a current Restic release. On a Mac with Homebrew, run `brew install restic`. Restic is installed separately from Hermes. [Restic installation options](https://restic.readthedocs.io/en/stable/020_installation.html), [Homebrew formula](https://formulae.brew.sh/formula/restic)
+2. If you are using a source build without the bundled backup engine, install a current Restic release. On a Mac with Homebrew, run `brew install restic`. [Restic installation options](https://restic.readthedocs.io/en/stable/020_installation.html), [Homebrew formula](https://formulae.brew.sh/formula/restic)
 3. Open the SSD archive in Hermes. In Terminal, run the commands below with the backup drive’s actual name. Use a repository folder that doesn’t yet exist for the first setup.
 
    ```sh

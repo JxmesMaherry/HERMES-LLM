@@ -3,6 +3,8 @@ import type {
   VaultStatus,
   Config,
   ArchiveStatus,
+  BackupSetupStatus,
+  TailscaleSetupStatus,
   ArchiveReport,
   ArchiveVerification,
   ArchiveConversationPage,
@@ -58,6 +60,16 @@ export const bridge = {
     }),
   config: () => call<Config>("get_config"),
   archiveStatus: () => call<ArchiveStatus>("archive_status"),
+  backupSetupStatus: () =>
+    call<BackupSetupStatus | null>("setup_backup_status"),
+  setupBackup: (existing: boolean) =>
+    call<BackupSetupStatus | null>("setup_backup", { existing }),
+  exportRecoveryKey: () => call<boolean>("setup_export_key"),
+  restoreArchive: () => call<ArchiveStatus | null>("setup_restore_archive"),
+  tailscaleSetupStatus: () =>
+    call<TailscaleSetupStatus>("setup_tailscale_status"),
+  enableTailscale: (model: string, owner: string) =>
+    call<string>("setup_enable_tailscale", { model, owner }),
   archiveSharing: (archiveId: string) =>
     call<SharingStatus>("archive_sharing", { archiveId }),
   prepareArchiveSharing: (archiveId: string) =>

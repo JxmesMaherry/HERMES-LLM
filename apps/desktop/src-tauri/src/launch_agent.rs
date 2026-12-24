@@ -36,11 +36,7 @@ impl LaunchAgent {
 
     pub fn stop(&self) -> Result<()> {
         let service = format!("{}/{}", self.domain, self.label);
-        if Command::new("/bin/launchctl")
-            .args(["print", &service])
-            .output()?
-            .status
-            .success()
+        if self.loaded()?
             && !Command::new("/bin/launchctl")
                 .args(["bootout", &service])
                 .status()?
@@ -49,6 +45,15 @@ impl LaunchAgent {
             return Err(message("Could not stop the HERMES background service."));
         }
         Ok(())
+    }
+
+    pub fn loaded(&self) -> Result<bool> {
+        let service = format!("{}/{}", self.domain, self.label);
+        Ok(Command::new("/bin/launchctl")
+            .args(["print", &service])
+            .output()?
+            .status
+            .success())
     }
 
     pub fn start(&self) -> Result<()> {

@@ -5,6 +5,7 @@ export interface Config {
   knowledge_id: string | null;
   theme: "dark" | "light";
   setup_complete: boolean;
+  archive_setup_seen?: boolean;
   allow_downloads: boolean;
   max_file_mb: number;
 }
@@ -101,7 +102,30 @@ export interface StreamEvent {
   error?: unknown;
 }
 export type Page =
-  "dashboard" | "chat" | "knowledge" | "archive" | "settings" | "setup";
+  | "dashboard"
+  | "chat"
+  | "knowledge"
+  | "archive"
+  | "settings"
+  | "setup"
+  | "archive-setup";
+
+export interface BackupSetupStatus {
+  repository: string;
+  scheduled: boolean;
+  last_success: number | null;
+  last_error: string | null;
+}
+
+export type TailscaleSetupStatus =
+  | { state: "missing" | "disconnected" }
+  | {
+      state: "connected";
+      hostname: string;
+      owner: string;
+      https_ready: boolean;
+      url: string | null;
+    };
 
 export interface VaultStatus {
   exists: boolean;

@@ -1,0 +1,8 @@
+{
+  "bundle": {
+    "externalBin": ["binaries/restic"],
+    "resources": {
+      "../../../docs/upstream-licenses/restic-0.20.0.txt": "RESTIC-LICENSE.txt"
+    }
+  }
+}
